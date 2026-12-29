@@ -151,14 +151,6 @@
         }
       }
 
-      function saveConfigToLocal() {
-        try {
-          const {kabiroProfile,signerStaf,signerKabiro,...general}=state.config;localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(general));
-        } catch (e) {
-          console.warn('Gagal menyimpan konfigurasi lokal:', e);
-        }
-      }
-
       function getJakartaTodayParts() {
         const now = new Date();
         const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -289,10 +281,11 @@
 
           checks[targetType]={nomorNaskah:hasNomor,ttdPengirim:hasTtd}; state.masters[targetType] = arrayBuffer;
           state.masterNames[targetType] = file.name;
+          if(!busy)await remember({[targetType]:masterRecord(targetType)});
           updateAllUI();
           schedulePreviewRender(true);
         } catch (err) {
-          console.error(err);
+          if(busy)throw err; console.error(err);
           showToast(`Gagal membaca master DOCX: ${err.message}`, 'error');
         }
       }
@@ -1195,12 +1188,13 @@
 
           state.employeeDb = parsedEmployees;
           state.hasNipPrecisionWarning = precisionWarningFound;
+          if(!busy)await remember({employees:employeeRecord()});
 
           renderEmployeeDbList();
           updateAllUI();
           showToast(`Berhasil memuat ${parsedEmployees.length} pegawai dari "${file.name}".`, 'success');
         } catch (err) {
-          console.error(err);
+          if(busy)throw err; console.error(err);
           showToast(`Gagal membaca file Excel: ${err.message}`, 'error');
         }
       }
@@ -2113,12 +2107,13 @@ function updateSrikandiIndicators() {
           handleExcelUpload(e.target.files[0]);
           e.target.value = '';
         });
-        document.getElementById('btn-clear-excel-db').addEventListener('click', () => {
+        document.getElementById('btn-clear-excel-db').addEventListener('click', async () => {
+          if(!confirm('Hapus database pegawai dari browser ini? Master Word tetap disimpan.'))return;
           state.employeeDb = [];
           state.hasNipPrecisionWarning = false;
           renderEmployeeDbList();
           updateAllUI();
-          showToast('Database pegawai sesi telah dikosongkan.', 'info');
+          if(await remember({employees:null}))showToast('Database pegawai telah dikosongkan.', 'info');
         });
 
         document.getElementById('btn-add-dasar-item').addEventListener('click', () => {
@@ -2136,7 +2131,7 @@ function updateSrikandiIndicators() {
           showToast('Dasar hukum dikembalikan ke konfigurasi default master.', 'info');
         });
 
-        document.getElementById('btn-save-settings').addEventListener('click', () => {
+        document.getElementById('btn-save-settings').addEventListener('click', async () => {
           state.config.kabiroProfile = {
             nama: document.getElementById('cfg-kabiro-nama').value.trim(),
             pangkat: document.getElementById('cfg-kabiro-pangkat').value.trim(),
@@ -2179,15 +2174,17 @@ function updateSrikandiIndicators() {
             renderSelectedAssigneesList();
           }
 
-          saveConfigToLocal();
+          state.paperSize=state.config.defaultPaper;
+          const saved=await remember({config:state.config});
           updateAllUI();
           schedulePreviewRender(true);
           document.getElementById('modal-settings').classList.add('hidden');
-          showToast('Setelan umum tersimpan. Profil pejabat hanya berlaku di sesi ini.', 'success');
+          if(saved)showToast('Konfigurasi dan profil pejabat tersimpan di browser ini.', 'success');
         });
 
-        document.getElementById('btn-reset-all-config').addEventListener('click', () => {
-          localStorage.removeItem(STORAGE_KEY_CONFIG);
+        document.getElementById('btn-reset-all-config').addEventListener('click', async () => {
+          if(!confirm('Kembalikan pengaturan ke bawaan? Master dan database tetap ada.'))return;
+          try{localStorage.removeItem(STORAGE_KEY_CONFIG)}catch{}
           state.config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
           state.paperSize = state.config.defaultPaper;
           if (state.sptType === 'KABIRO') {
@@ -2197,7 +2194,7 @@ function updateSrikandiIndicators() {
           openSettingsModal();
           updateAllUI();
           schedulePreviewRender(true);
-          showToast('Seluruh konfigurasi dikembalikan ke pengaturan awal.', 'info');
+          if(await remember({config:state.config}))showToast('Konfigurasi kembali ke pengaturan awal.', 'info');
         });
       }
 
@@ -2305,7 +2302,75 @@ function go(i){
  syncUI()
 }
 function fitSheet(){pendingFocus=true;renderOverview()}
+const storageName='LISA-settings-'+(location.protocol==='file:'?location.pathname:new URL('.',location.href).pathname);
+function storageStatus(message,fail=false){
+ const n=el('saveState'); n.textContent=message;n.style.color=fail?'#a42a32':'#164b40';
+}
+function storageOp(mode,values){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(storageName,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('settings');
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result;
+   try{
+    const tx=db.transaction('settings',mode==='get'?'readonly':'readwrite');
+    const s=tx.objectStore('settings'),out={};
+    tx.oncomplete=()=>resolve(out);
+    tx.onabort=()=>reject(tx.error);
+    if(mode==='get'){
+     for(const key of ['config','STAF','KABIRO','employees','profiles','saved']){
+      const r=s.get(key);r.onsuccess=()=>out[key]=r.result
+     }
+    }else if(mode==='clear')s.clear();
+    else for(const [key,v] of Object.entries(values))v==null?s.delete(key):s.put(v,key);
+   }catch(err){reject(err)}finally{db.close()}
+  }
+ })
+}
+function masterRecord(t){return {data:state.masters[t],name:state.masterNames[t],tokens:checks[t]}}
+function employeeRecord(){return {rows:state.employeeDb,warning:state.hasNipPrecisionWarning}}
+function stamp(ts){storageStatus('Tersimpan di browser ini · '+new Date(ts).toLocaleString('id-ID'))}
+let saving=Promise.resolve();
+function remember(values){
+ const record=structuredClone({...values,saved:Date.now()});
+ storageStatus('Menyimpan…');
+ saving=saving.then(async()=>{
+  try{await storageOp('put',record);stamp(record.saved);return true}
+  catch(e){storageStatus('Belum tersimpan. Periksa izin dan ruang penyimpanan browser.',true);showToast('Penyimpanan lokal gagal. Data hanya tersedia selama halaman ini terbuka.','error');return false}
+ });
+ return saving
+}
+async function hydrate(){
+ document.body.inert=true;
+ try{
+  const v=await storageOp('get');
+  if(v.profiles)Object.assign(DEFAULT_CONFIG,v.profiles);
+  if(v.config)state.config=v.config;
+  else if(v.profiles)Object.assign(state.config,structuredClone(v.profiles));
+  state.paperSize=state.config.defaultPaper||'F4';
+  for(const t of ['STAF','KABIRO'])if(v[t]?.data){
+   state.masters[t]=v[t].data;state.masterNames[t]=v[t].name;checks[t]=v[t].tokens
+  }
+  if(v.employees){state.employeeDb=v.employees.rows;state.hasNipPrecisionWarning=v.employees.warning}
+  if(v.saved)stamp(v.saved);else storageStatus('Belum ada data tersimpan.');
+  renderEmployeeDbList();updateAllUI()
+ }catch(err){storageStatus('Penyimpanan lokal tidak tersedia.',true);showToast('Pengaturan lokal tidak dapat dibaca. Periksa izin browser.','warning')}
+ finally{document.body.inert=false;document.body.dataset.ready='yes'}
+}
+async function forgetLocal(){
+ if(!confirm('Hapus master, data pegawai, profil, pilihan avatar dan pengaturan LISA dari browser ini? Halaman akan dimuat ulang dan isian surat saat ini akan hilang. File asli tetap ada.'))return;
+ document.body.inert=true;
+ try{
+  await saving;await storageOp('clear');
+  try{localStorage.removeItem(STORAGE_KEY_CONFIG);for(const key of Object.keys(localStorage))if(key.startsWith('lisa12.')||key.startsWith('lisa.icon.'))localStorage.removeItem(key)}catch{}
+  location.reload()
+ }catch{document.body.inert=false;showToast('Gagal menghapus data browser.','error')}
+}
+
 async function restore(){
+ el('eraseLocal').onclick=forgetLocal;
+ await hydrate();
  if(location.hash==='#contoh'){
  state.selectedAssignees=['Ratri Kusuma, S.E.','Arya Nugraha, S.E.'].map((nama,i)=>({nama,jabatan:i?'Penelaah Teknis Kebijakan':'Analis Perekonomian',nip:'—',pangkat:'—',uid:generateUid(),source:'external'}));
  renderSelectedAssigneesList();updateAllUI();go(1)
@@ -2314,11 +2379,13 @@ async function restore(){
 }
 async function loadBundle(file){
  if(!file||busy)return;
+ const prev=structuredClone({masters:state.masters,masterNames:state.masterNames,employeeDb:state.employeeDb,hasNipPrecisionWarning:state.hasNipPrecisionWarning,config:state.config,selectedAssignees:state.selectedAssignees});
+ const previousDefaults=structuredClone(DEFAULT_CONFIG), previousChecks=structuredClone(checks);
  if(state.employeeDb.length&&state.selectedAssignees.some(x=>x.dbId&&x.dbId!=='kabiro-default')){
  if(!confirm('Ganti database dan kosongkan daftar pelaksana internal yang sudah dipilih?'))return;
  state.selectedAssignees=state.selectedAssignees.filter(x=>!x.dbId||x.dbId==='kabiro-default')
  }
- busy=true;syncUI();
+ busy=true;document.body.inert=true;syncUI();
  try{
  const zip=await JSZip.loadAsync(file);
  const [staf,kabiro,excel,profile]=await Promise.all(['staf.docx','kabiro.docx','db.xlsx','profil.json'].map(n=>zip.file(n).async('uint8array')));
@@ -2334,9 +2401,10 @@ async function loadBundle(file){
  if(!state.masters.STAF||!state.masters.KABIRO||!state.employeeDb.length)throw Error();
  if(state.sptType==='KABIRO')applyKabiroAssignee();
  if(location.hash==='#contoh'){state.selectedAssignees=state.selectedAssignees.filter(x=>x.nip!=='—');location.hash=''}
- busy=false;showToast('Data siap • '+state.employeeDb.length+' pegawai. Periksa profil pejabat sebelum mengunduh.','success')
- }catch(e){showToast('Paket tidak lengkap. Pilih LISA-Internal.zip yang asli.','error')}
- finally{busy=false;renderSelectedAssigneesList();renderEmployeeDbList();updateAllUI();schedulePreviewRender(true)}
+ const ok=await remember({STAF:masterRecord('STAF'),KABIRO:masterRecord('KABIRO'),employees:employeeRecord(),config:state.config,profiles:{kabiroProfile:cfg.kabiroProfile,signerStaf:cfg.signerStaf,signerKabiro:cfg.signerKabiro}});
+ busy=false;if(ok)showToast('Tersimpan di browser ini • '+state.employeeDb.length+' pegawai.','success')
+ }catch(e){Object.assign(state,prev);Object.assign(DEFAULT_CONFIG,previousDefaults);for(const t of ['STAF','KABIRO'])checks[t]=previousChecks[t];showToast('Paket tidak lengkap. Pilih LISA-Internal.zip yang asli.','error')}
+ finally{document.body.inert=false;busy=false;renderSelectedAssigneesList();renderEmployeeDbList();updateAllUI();schedulePreviewRender(true)}
 }
 function setup(){
  let lastDay=getJakartaTodayParts().ymd;
