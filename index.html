@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LISA V1.2 • Generator SPT</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="lisa.css"></head><body>
+<header id="top"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 52"><path fill="#fff" d="M2 22L19 4Q21 2 26 2H39L54 17V43Q54 49 48 49H8Q2 49 2 43Z"/><path fill="#abb9ff" d="M2 22H15Q21 22 21 16V4Z"/><g fill="#111f47" class="blink"><ellipse cx="24" cy="32" rx="5" ry="7"/><ellipse cx="40" cy="32" rx="5" ry="7"/></g></svg>LISA</div><span class="subtitle">Generator SPT</span>
+<div class="switcher"><button id="btn-type-staf" class="nb-btn-active">Staf</button><button id="btn-type-kabiro">Kabiro</button></div>
+<div class="actions"><button id="pack" title="Muat LISA-Internal.zip"><i data-lucide="folder-open"></i><span id="status">Muat data</span></button><input id="packfile" type="file" accept=".zip" hidden>
+<button id="btn-reset-form" title="Kosongkan formulir"><i data-lucide="rotate-ccw"></i></button>
+<button id="btn-open-settings" title="Pengaturan"><i data-lucide="settings"></i></button>
+<button id="btn-download-word"><i data-lucide="download"></i><span>Unduh Word</span></button></div></header>
+<main id="desk"><div id="stack"><nav id="tabs"></nav><div id="cover">
+<div id="hero"><div><h1 id="title">Dasar</h1><span id="summary"></span></div><div id="art"></div></div>
+<div id="forms">      <div class="page">
+        <div class="flex items-center justify-between border-b-2 border-[#171717] pb-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold bg-[#171717] text-white px-2 py-0.5 rounded">02</span>
+            <h2 class="font-extrabold text-sm uppercase tracking-wide">Dasar Hukum & Undangan</h2>
+          </div>
+          <button type="button" id="btn-toggle-dasar-hukum" class="nb-btn bg-[#F3F1EA] px-2 py-0.5 text-[11px] font-mono">
+            <span id="lbl-dasar-count">4 Aktif</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Collapsible Dasar Hukum Summary -->
+        <div id="panel-dasar-hukum-summary" class="hidden nb-panel-warm p-2.5 mb-3 text-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold uppercase text-neutral-700">Daftar Dasar Hukum Aktif:</span>
+            <button type="button" id="btn-edit-dasar-shortcut" class="underline font-bold text-[11px]">Kelola di Pengaturan</button>
+          </div>
+          <ol id="list-dasar-hukum-preview" class="list-decimal pl-4 space-y-1 text-[11px] leading-snug"></ol>
+        </div>
+
+        <!-- Toggle Dasar Surat Undangan -->
+        <label class="flex items-center gap-2.5 p-2.5 nb-panel-warm cursor-pointer select-none">
+          <input type="checkbox" id="chk-use-undangan" class="w-4 h-4 accent-[#171717] border-2 border-[#171717] rounded cursor-pointer" />
+          <span class="font-extrabold text-xs uppercase tracking-wide">Tambahkan Dasar Surat Undangan Kegiatan</span>
+        </label>
+
+        <!-- Form Dasar Surat Undangan (Hidden by default) -->
+        <div id="box-undangan-fields" class="hidden mt-3 pt-3 border-t-2 border-[#171717] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-bold uppercase">Mode Penyusunan Kalimat:</span>
+            <div class="flex gap-1.5">
+              <button type="button" id="btn-undangan-auto" class="nb-btn bg-[#F9BF45] px-2 py-0.5 text-[11px] nb-btn-active">Otomatis</button>
+              <button type="button" id="btn-undangan-manual" class="nb-btn bg-[#F3F1EA] px-2 py-0.5 text-[11px]">Manual</button>
+            </div>
+          </div>
+
+          <div id="undangan-auto-inputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Instansi Pengirim Surat</label>
+              <input type="text" id="inp-und-instansi" class="nb-input" placeholder="Contoh: Otoritas Jasa Keuangan / Kementerian Dalam Negeri" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Nomor Surat</label>
+              <input type="text" id="inp-und-nomor" class="nb-input" placeholder="Contoh: S-217/KO/13/2026" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Tanggal Surat</label>
+              <input type="text" id="inp-und-tanggal" class="nb-input" placeholder="Contoh: 03 Juli 2026" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Perihal Surat</label>
+              <input type="text" id="inp-und-perihal" class="nb-input" placeholder="Contoh: Undangan FGD Pengembangan Ekonomi Daerah" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Kalimat Dasar Surat (Dapat Diedit Langsung)</label>
+            <textarea id="txt-undangan-result" rows="2" class="nb-input text-xs" placeholder="Surat [instansi pengirim] Nomor [nomor surat] tanggal [tanggal surat] perihal [perihal surat]"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: PELAKSANA TUGAS (INTERNAL & EKSTERNAL) -->
+      <div class="page">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#171717] pb-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold bg-[#171717] text-white px-2 py-0.5 rounded">03</span>
+            <h2 class="font-extrabold text-sm uppercase tracking-wide">Pelaksana Tugas</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="badge-selected-count" class="nb-badge bg-[#F9BF45]">0 Terpilih</span>
+            <button type="button" id="btn-open-external-modal" class="nb-btn bg-[#EF97B0] px-2.5 py-1 text-[11px]">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>+ Eksternal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Internal Employee Database Selector (Shown primarily for SPT Staf, also accessible in SPT Kabiro if needed) -->
+        <div id="section-internal-db" class="mb-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono text-[11px] font-bold uppercase">Database Pegawai Internal</span>
+            <label class="nb-btn bg-[#BDD9CF] px-2 py-0.5 text-[11px] cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-3 h-3"></i>
+              <span>Impor Excel (.xlsx)</span>
+              <input type="file" id="inp-upload-excel" accept=".xlsx,.xls" class="hidden" />
+            </label>
+          </div>
+
+          <!-- NIP Precision Warning Banner -->
+          <div id="nip-warning-banner" class="hidden bg-[#F9BF45] border-2 border-[#171717] rounded-lg p-2 mb-2 text-[11px]">
+            <div class="flex items-start gap-1.5">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <div>
+                <strong>Peringatan Presisi NIP Excel:</strong> Beberapa NIP pada file Excel terbaca sebagai angka/notasi ilmiah dan mungkin kehilangan digit nol/akhir. Harap periksa kembali NIP pelaksana terpilih.
+              </div>
+            </div>
+          </div>
+
+          <!-- Search Input -->
+          <div class="relative mb-2">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500"></i>
+            <input type="text" autocomplete="off" id="inp-search-pegawai" class="nb-input pl-8 text-xs" placeholder="Cari nama, NIP atau jabatan pegawai..." />
+          </div>
+
+          <!-- Employee List Container -->
+          <div id="employee-db-list" class="max-h-48 overflow-y-auto nb-panel-warm p-1.5 space-y-1">
+            <div class="text-center py-4 px-2 text-xs text-neutral-600">
+              Belum ada database pegawai dimuat. Klik <strong>Impor Excel (.xlsx)</strong> di atas atau gunakan tombol <strong>+ Eksternal</strong>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Assignees List (Unified Internal + External) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono text-[11px] font-bold uppercase">Daftar Pelaksana Terpilih (Urutan Dokumen)</span>
+            <span class="font-mono text-[10px] text-neutral-600">Drag / Panah untuk urutkan</span>
+          </div>
+          <div id="selected-assignees-list" class="space-y-2">
+            <div class="border-2 border-dashed border-[#171717] rounded-lg p-3 text-center text-xs text-neutral-600">
+              Belum ada pelaksana dipilih. Pilih dari database pegawai atau tambahkan pegawai eksternal.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: URAIAN PENUGASAN (UNTUK NOMOR 1) -->
+      <div class="page">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#171717] pb-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold bg-[#171717] text-white px-2 py-0.5 rounded">04</span>
+            <h2 class="font-extrabold text-sm uppercase tracking-wide">Uraian Penugasan (Untuk No. 1)</h2>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" id="btn-task-auto" class="nb-btn bg-[#F9BF45] px-2.5 py-0.5 text-[11px] nb-btn-active">Otomatis</button>
+            <button type="button" id="btn-task-manual" class="nb-btn bg-[#F3F1EA] px-2.5 py-0.5 text-[11px]">Manual</button>
+          </div>
+        </div>
+
+        <!-- Mode Otomatis Fields -->
+        <div id="task-auto-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Jenis Penugasan</label>
+            <select id="sel-task-type" class="nb-input text-xs">
+              <option value="Perjalanan Dinas Dalam Daerah">Perjalanan Dinas Dalam Daerah</option>
+              <option value="Perjalanan Dinas Luar Daerah">Perjalanan Dinas Luar Daerah</option>
+              <option value="Penugasan Kedinasan">Penugasan Kedinasan</option>
+              <option value="CUSTOM">Custom...</option>
+            </select>
+            <input type="text" id="inp-task-type-custom" class="nb-input text-xs mt-1.5 hidden" placeholder="Ketik jenis penugasan..." />
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Maksud Kegiatan</label>
+            <select id="sel-task-purpose" class="nb-input text-xs">
+              <option value="menghadiri">Menghadiri</option>
+              <option value="mengikuti">Mengikuti</option>
+              <option value="menjadi narasumber">Menjadi narasumber</option>
+              <option value="mendampingi">Mendampingi</option>
+              <option value="melaksanakan monitoring">Melaksanakan monitoring</option>
+              <option value="melaksanakan evaluasi">Melaksanakan evaluasi</option>
+              <option value="melaksanakan koordinasi">Melaksanakan koordinasi</option>
+              <option value="melaksanakan fasilitasi">Melaksanakan fasilitasi</option>
+              <option value="CUSTOM">Custom...</option>
+            </select>
+            <input type="text" id="inp-task-purpose-custom" class="nb-input text-xs mt-1.5 hidden" placeholder="Ketik maksud kegiatan..." />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Nama Kegiatan</label>
+            <input type="text" id="inp-task-name" class="nb-input text-xs" placeholder="Contoh: Rapat Koordinasi Evaluasi Pelaksanaan Kegiatan" />
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Lokasi / Tempat Kegiatan (Opsional)</label>
+            <input type="text" id="inp-task-venue" class="nb-input text-xs" placeholder="Contoh: Hotel Grand Artos / Kantor Setda" />
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Kabupaten / Kota Tujuan</label>
+            <input type="text" id="inp-task-city" class="nb-input text-xs" placeholder="Contoh: Kabupaten Magelang" />
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Tanggal Mulai Kegiatan</label>
+            <input type="date" id="inp-task-date-start" class="nb-input text-xs font-mono" />
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Tanggal Selesai (Jika > 1 Hari)</label>
+            <input type="date" id="inp-task-date-end" class="nb-input text-xs font-mono" />
+          </div>
+        </div>
+
+        <!-- Resulting / Manual Textarea -->
+        <div>
+          <div class="flex items-center justify-between mb-0.5">
+            <label class="font-mono text-[10px] font-bold uppercase">Teks Untuk Nomor 1 (Final di Dokumen)</label>
+            <span class="font-mono text-[10px] text-neutral-600">No. 2–5 otomatis terisi</span>
+          </div>
+          <textarea id="txt-task-final" rows="3" class="nb-input text-xs leading-relaxed" placeholder="Melaksanakan Perjalanan Dinas Dalam Daerah dalam rangka menghadiri..."></textarea>
+        </div>
+      </div>
+
+      <!-- STEP 5: PENETAPAN & NAMA FILE -->
+      <div class="page">
+        <div class="flex items-center justify-between border-b-2 border-[#171717] pb-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold bg-[#171717] text-white px-2 py-0.5 rounded">05</span>
+            <h2 class="font-extrabold text-sm uppercase tracking-wide">Penetapan & Nama File</h2>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Tempat Penetapan</label>
+            <input type="text" id="inp-sign-place" class="nb-input text-xs" value="Semarang" placeholder="Semarang" />
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Tanggal Penetapan</label>
+            <div class="flex gap-1.5">
+              <input type="date" id="inp-sign-date-picker" class="nb-input text-xs font-mono w-11 px-1.5 shrink-0" title="Pilih dari kalender" />
+              <input type="text" id="inp-sign-date-text" class="nb-input text-xs" placeholder="Contoh: 7 Juli 2026" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Nama File Unduhan (.docx)</label>
+          <div class="flex items-center gap-1.5">
+            <input type="text" id="inp-output-filename" class="nb-input text-xs font-mono" />
+            <span class="font-mono text-xs font-bold bg-[#F3F1EA] border-2 border-[#171717] rounded-lg px-2.5 py-1.5">.docx</span>
+          </div>
+        </div>
+      </div>
+
+</div>
+<footer><button id="prev"></button><button id="peek">Pratinjau</button><button id="next"></button></footer></div></div>
+<section id="preview-wrapper">      <!-- Live DOCX Render Stage -->
+      <div id="docx-preview-stage" class="flex-1 overflow-auto relative p-2">
+        <div id="preview-loading-overlay" class="hidden absolute inset-0 bg-[#FDFCF8]/80 z-20 flex items-center justify-center">
+          <div class="nb-card-sm bg-[#F9BF45] px-4 py-2.5 flex items-center gap-2 font-mono text-xs font-bold">
+            <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+            <span>Merender Dokumen OOXML...</span>
+          </div>
+        </div>
+
+        <div id="docx-render-target" class="w-full flex flex-col items-center"></div>
+      </div>
+
+<div id="dock"><button id="btn-paper-a4">A4</button><button id="btn-paper-f4" class="nb-btn-active">F4</button><b></b>
+<button id="btn-zoom-out" title="Perkecil">−</button><button id="lbl-zoom-level" title="Ukuran asli"></button><button id="btn-zoom-in" title="Perbesar">+</button><button id="btn-fit-width" title="Ukuran asli"><i data-lucide="move-horizontal"></i></button><button id="btn-fullscreen" title="Layar penuh / kembali"><i data-lucide="maximize"></i></button></div></section></main>
+<div hidden>      <!-- STATUS & QUICK SETUP BAR (If master not uploaded yet) -->
+      <div id="master-alert-box" class="nb-card bg-[#EF97B0] p-3">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+          <div class="flex-1 text-xs">
+            <p class="font-extrabold uppercase">Master Template DOCX Belum Dimuat</p>
+            <p class="mt-0.5 leading-relaxed">
+              Unggah <strong>Draft Contoh SPT.docx</strong> dan/atau <strong>Draft Contoh SPT Kabiro.docx</strong> untuk mempertahankan kop surat, logo Pemprov Jateng, dan parameter SRIKANDI secara utuh.
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <label class="nb-btn bg-white px-2.5 py-1 text-[11px] cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Impor Master Staf</span>
+                <input type="file" id="quick-upload-staf" accept=".docx" class="hidden" />
+              </label>
+              <label class="nb-btn bg-white px-2.5 py-1 text-[11px] cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Impor Master Kabiro</span>
+                <input type="file" id="quick-upload-kabiro" accept=".docx" class="hidden" />
+              </label>
+              <button type="button" id="btn-load-builtin-fallback" class="nb-btn bg-[#F9BF45] px-2.5 py-1 text-[11px]">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Gunakan Template Bawaan Darurat</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+<button id="btn-refresh-preview"></button></div>  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+  <div id="modal-person" class="hidden fixed inset-0 z-50 bg-[#171717]/60 flex items-center justify-center p-4">
+    <div class="nb-card w-full max-w-md bg-[#FDFCF8] overflow-hidden">
+      <div class="bg-[#EF97B0] border-b-2 border-[#171717] px-4 py-3 flex items-center justify-between">
+        <h3 id="modal-person-title" class="font-extrabold text-sm uppercase">Tambah Pegawai Eksternal</h3>
+        <button type="button" id="btn-close-person-modal" class="nb-btn bg-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-person" class="p-4 space-y-3">
+        <input type="hidden" id="person-edit-id" />
+        <input type="hidden" id="person-edit-source" value="external" />
+
+        <div>
+          <label class="block font-mono text-[11px] font-bold uppercase mb-1">Nama Lengkap Beserta Gelar <span class="text-red-600">*</span></label>
+          <input type="text" id="person-nama" class="nb-input" required placeholder="Contoh: Dr. Budi Santoso, S.E., M.Si." />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-mono text-[11px] font-bold uppercase">Pangkat / Golongan</label>
+            <button type="button" data-strip="person-pangkat" class="text-[10px] font-mono underline font-bold">Isi tanda strip (-)</button>
+          </div>
+          <input type="text" id="person-pangkat" class="nb-input" placeholder="Contoh: Pembina (IV/a) atau -" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-mono text-[11px] font-bold uppercase">NIP</label>
+            <button type="button" data-strip="person-nip" class="text-[10px] font-mono underline font-bold">Isi tanda strip (-)</button>
+          </div>
+          <input type="text" id="person-nip" class="nb-input font-mono" placeholder="NIP" />
+        </div>
+
+        <div>
+          <label class="block font-mono text-[11px] font-bold uppercase mb-1">Jabatan <span class="text-red-600">*</span></label>
+          <input type="text" id="person-jabatan" class="nb-input" required placeholder="Contoh: Kepala Bagian / Analis Kebijakan / Perwakilan Instansi" />
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2 border-t-2 border-[#171717]">
+          <button type="button" id="btn-cancel-person-modal" class="nb-btn bg-[#F3F1EA] px-3 py-1.5 text-xs">Batal</button>
+          <button type="submit" class="nb-btn bg-[#F9BF45] px-4 py-1.5 text-xs">Simpan Pelaksana</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: PENGATURAN LENGKAP (MASTER, DB, DASAR HUKUM, PEJABAT, DLL)   -->
+  <!-- ===================================================================== -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-[#171717]/65 flex items-center justify-center p-3 md:p-6">
+    <div class="nb-card w-full max-w-4xl max-h-[92vh] bg-[#FDFCF8] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-[#8FA9CC] border-b-2 border-[#171717] px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sliders" class="w-5 h-5"></i>
+          <h3 class="font-extrabold text-sm md:text-base uppercase">Pengaturan Sistem & Konfigurasi Master</h3>
+        </div>
+        <button type="button" id="btn-close-settings" class="nb-btn bg-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Settings Tabs -->
+      <div class="bg-[#F3F1EA] border-b-2 border-[#171717] px-3 py-2 flex flex-wrap gap-1.5">
+        <button type="button" data-stab="tab-files" class="stab-btn nb-btn bg-[#F9BF45] px-2.5 py-1 text-xs nb-btn-active">1. Master & Database</button>
+        <button type="button" data-stab="tab-dasar" class="stab-btn nb-btn bg-white px-2.5 py-1 text-xs">2. Dasar Hukum</button>
+        <button type="button" data-stab="tab-signers" class="stab-btn nb-btn bg-white px-2.5 py-1 text-xs">3. Pejabat & Kabiro</button>
+        <button type="button" data-stab="tab-fixed" class="stab-btn nb-btn bg-white px-2.5 py-1 text-xs">4. Ketentuan Tetap & Default</button>
+      </div>
+
+      <!-- Settings Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- TAB 1: MASTER DOCX & DATABASE EXCEL -->
+        <div id="tab-files" class="stab-content space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Master SPT Staf -->
+            <div class="nb-card-sm p-3 bg-white">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-extrabold text-xs uppercase">Master SPT Staf (.docx)</span>
+                <span id="set-status-staf" class="nb-badge bg-[#EF97B0]">Belum Dimuat</span>
+              </div>
+              <p class="text-[11px] text-neutral-600 mb-2.5">File asli: <code>Draft Contoh SPT.docx</code> (Penandatangan: Kepala Biro Perekonomian).</p>
+              <label class="nb-btn bg-[#F9BF45] w-full py-1.5 text-xs cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Pilih File Master SPT Staf</span>
+                <input type="file" id="set-upload-staf" accept=".docx" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Master SPT Kabiro -->
+            <div class="nb-card-sm p-3 bg-white">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-extrabold text-xs uppercase">Master SPT Kabiro (.docx)</span>
+                <span id="set-status-kabiro" class="nb-badge bg-[#EF97B0]">Belum Dimuat</span>
+              </div>
+              <p class="text-[11px] text-neutral-600 mb-2.5">File asli: <code>Draft Contoh SPT Kabiro.docx</code> (Penandatangan: Asisten Ekbang).</p>
+              <label class="nb-btn bg-[#F9BF45] w-full py-1.5 text-xs cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Pilih File Master SPT Kabiro</span>
+                <input type="file" id="set-upload-kabiro" accept=".docx" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Database Pegawai Excel -->
+          <div class="nb-card-sm p-3 bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <span class="font-extrabold text-xs uppercase">Database Pegawai Biro Perekonomian (.xlsx)</span>
+              <span id="set-status-excel" class="nb-badge bg-[#F3F1EA]">0 Pegawai</span>
+            </div>
+            <p class="text-[11px] text-neutral-600 mb-2.5">
+              Kolom wajib: <code>No.</code>, <code>Nama</code>, <code>NIP</code>, <code>Golongan</code>, <code>Jabatan</code>, <code>Peran</code>. Data disimpan di memori sesi (tidak disimpan ke localStorage demi keamanan data kepegawaian).
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <label class="nb-btn bg-[#BDD9CF] px-3 py-1.5 text-xs cursor-pointer">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Impor File Excel (.xlsx)</span>
+                <input type="file" id="set-upload-excel" accept=".xlsx,.xls" class="hidden" />
+              </label>
+              <button type="button" id="btn-clear-excel-db" class="nb-btn bg-[#F3F1EA] px-3 py-1.5 text-xs">
+                Kosongkan Database Sesi
+              </button>
+            </div>
+          </div>
+
+<details><summary>Status dokumen</summary><div class="flex flex-wrap gap-2 text-xs"><span id="badge-srikandi-status"></span>          <span id="prev-ind-type" class="nb-badge bg-[#F9BF45]">SPT STAF</span>
+          <span id="prev-ind-paper" class="nb-badge bg-[#BDD9CF]">F4 (210×330mm)</span>
+          <span id="prev-ind-count" class="nb-badge bg-white">0 Pelaksana</span>
+          <span id="prev-ind-master" class="nb-badge bg-[#EF97B0]">Master: Belum Ada</span>
+          <span id="prev-ind-db" class="nb-badge bg-white">DB: 0 Pegawai</span>
+        <div class="mt-3 pt-2.5 border-t border-dashed border-[#171717] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div class="flex items-center gap-1.5">
+            <span id="ind-nomor-naskah" class="px-1.5 py-0.5 rounded border border-[#171717] bg-[#BDD9CF]">
+              ? ${nomor_naskah}
+            </span>
+            <span id="ind-ttd-pengirim" class="px-1.5 py-0.5 rounded border border-[#171717] bg-[#BDD9CF]">
+              ? ${ttd_pengirim}
+            </span>
+          </div>
+          <span class="text-neutral-600">Penandatangan: <strong id="lbl-signer-short">Kepala Biro Perekonomian</strong></span>
+        </div>
+</div></details></div>        <!-- TAB 2: PENGATURAN DASAR HUKUM -->
+        <div id="tab-dasar" class="stab-content hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-bold">Kelola daftar Dasar Hukum (urutan, status aktif, dan teks lengkap):</p>
+            <div class="flex gap-2">
+              <button type="button" id="btn-add-dasar-item" class="nb-btn bg-[#BDD9CF] px-2.5 py-1 text-xs">
+                + Tambah Dasar Hukum
+              </button>
+              <button type="button" id="btn-reset-dasar-default" class="nb-btn bg-[#F3F1EA] px-2.5 py-1 text-xs">
+                Reset ke Master
+              </button>
+            </div>
+          </div>
+          <div id="settings-dasar-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB 3: PEJABAT PENANDATANGAN & IDENTITAS KABIRO -->
+        <div id="tab-signers" class="stab-content hidden space-y-4">
+          <!-- Identitas Kepala Biro (Pelaksana SPT Kabiro) -->
+          <div class="nb-card-sm p-3 bg-white space-y-2.5">
+            <h4 class="font-extrabold text-xs uppercase border-b border-[#171717] pb-1">Identitas Kepala Biro Perekonomian (Pelaksana Default SPT Kabiro)</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Nama Lengkap & Gelar</label>
+                <input type="text" id="cfg-kabiro-nama" class="nb-input text-xs" />
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Pangkat / Golongan</label>
+                <input type="text" id="cfg-kabiro-pangkat" class="nb-input text-xs" />
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">NIP</label>
+                <input type="text" id="cfg-kabiro-nip" class="nb-input text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Jabatan</label>
+                <input type="text" id="cfg-kabiro-jabatan" class="nb-input text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Penandatangan SPT Staf -->
+          <div class="nb-card-sm p-3 bg-white space-y-2.5">
+            <h4 class="font-extrabold text-xs uppercase border-b border-[#171717] pb-1">Pejabat Penandatangan — SPT Staf</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Blok Kewenangan / Jabatan Penandatangan (Baris sebelum ${ttd_pengirim})</label>
+                <textarea id="cfg-signer-staf-header" rows="4" class="nb-input text-xs font-mono"></textarea>
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Nama Pejabat Penandatangan</label>
+                <input type="text" id="cfg-signer-staf-nama" class="nb-input text-xs" />
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Pangkat</label>
+                <input type="text" id="cfg-signer-staf-pangkat" class="nb-input text-xs" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">NIP Penandatangan</label>
+                <input type="text" id="cfg-signer-staf-nip" class="nb-input text-xs font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Penandatangan SPT Kabiro -->
+          <div class="nb-card-sm p-3 bg-white space-y-2.5">
+            <h4 class="font-extrabold text-xs uppercase border-b border-[#171717] pb-1">Pejabat Penandatangan — SPT Kabiro</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Blok Kewenangan / Jabatan Penandatangan (Baris sebelum ${ttd_pengirim})</label>
+                <textarea id="cfg-signer-kabiro-header" rows="3" class="nb-input text-xs font-mono"></textarea>
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Nama Pejabat Penandatangan</label>
+                <input type="text" id="cfg-signer-kabiro-nama" class="nb-input text-xs" />
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">Pangkat</label>
+                <input type="text" id="cfg-signer-kabiro-pangkat" class="nb-input text-xs" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-mono text-[10px] font-bold uppercase mb-0.5">NIP Penandatangan</label>
+                <input type="text" id="cfg-signer-kabiro-nip" class="nb-input text-xs font-mono" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: KETENTUAN PENUGASAN TETAP & DEFAULT KERTAS -->
+        <div id="tab-fixed" class="stab-content hidden space-y-4">
+          <div class="nb-card-sm p-3 bg-white space-y-2.5">
+            <h4 class="font-extrabold text-xs uppercase border-b border-[#171717] pb-1">Ketentuan Penugasan Tetap (Untuk Nomor 2–5)</h4>
+            <p class="text-[11px] text-neutral-600">Setiap baris di bawah ini akan otomatis diberi nomor urut mulai dari 2 setelah uraian penugasan utama.</p>
+            <textarea id="cfg-fixed-tasks" rows="5" class="nb-input text-xs leading-relaxed"></textarea>
+          </div>
+
+          <div class="nb-card-sm p-3 bg-white space-y-2">
+            <h4 class="font-extrabold text-xs uppercase border-b border-[#171717] pb-1">Default Ukuran Kertas</h4>
+            <select id="cfg-default-paper" class="nb-input text-xs max-w-xs">
+              <option value="F4">F4 (210 × 330 mm)</option>
+              <option value="A4">A4 (210 × 297 mm)</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="bg-[#F3F1EA] border-t-2 border-[#171717] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-reset-all-config" class="nb-btn bg-[#EF97B0] px-3 py-1.5 text-xs">
+          Reset Semua Konfigurasi
+        </button>
+        <div class="flex gap-2">
+          <button type="button" id="btn-cancel-settings" class="nb-btn bg-white px-3 py-1.5 text-xs">Tutup</button>
+          <button type="button" id="btn-save-settings" class="nb-btn bg-[#F9BF45] px-4 py-1.5 text-xs">Simpan Konfigurasi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="vendor/jszip.min.js"></script><script src="vendor/xlsx.full.min.js"></script><script src="vendor/lucide.min.js"></script><script src="lisa.js"></script></body></html>

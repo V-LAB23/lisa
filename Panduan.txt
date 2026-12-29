@@ -1,0 +1,25 @@
+LISA • Midnight & Butter | v1.2
+Generator SPT Biro Perekonomian — mesin FIX 04
+
+GITHUB PAGES
+1. Ekstrak LISA-GitHub-V1.2.zip. Unggah seluruh isinya ke root repositori, termasuk folder vendor. index.html harus di root.
+2. GitHub > Settings > Pages > Deploy from a branch > main > /(root) > Save.
+3. Buka situs, klik Muat data (ikon folder) dan pilih LISA-Internal.zip tanpa diekstrak. Gunakan hanya pada situs milik sendiri yang dipercaya. Untuk komputer bersama, gunakan versi lokal dan tutup tab sesudah selesai.
+4. Di versi statis, master Word, Excel dan profil pejabat dimuat per sesi halaman. Muat ulang paket setelah refresh. Setelan umum yang disimpan berada di browser. Isian surat tidak disimpan sebagai draf otomatis.
+5. Untuk mencoba tanpa hosting, buka LISA-V1.2.html di Chrome atau Edge. Muat data dengan langkah yang sama. File HTML ini tidak perlu diunggah ke GitHub.
+
+PRIVAT
+Jangan unggah LISA-Internal.zip, file Excel, profil pejabat atau master DOCX ke repositori. ZIP internal berisi data pegawai tanpa enkripsi, simpan di perangkat kantor yang aman. Gunakan hanya paket yang dikenal. Untuk memperbarui Excel atau DOCX lokal, ganti berkas di dalam ZIP dengan nama sama (db.xlsx, staf.docx, kabiro.docx, profil.json), tanpa subfolder. Bisa juga impor satu per satu lewat Pengaturan. Paket lokal adalah salinan, tidak tersinkron dengan Drive.
+
+PENGGUNAAN
+• Pilih Staf/Kabiro sebelum menambah pegawai. Mengganti jenis dapat mengganti daftar pelaksana sesuai FIX 04.
+• Dasar > tinjau dasar hukum, centang undangan jika perlu. Pegawai > klik kolom pencarian, pilih nama atau tambah eksternal. Tugas > otomatis/manual. Tanggal > isi penetapan dan nama file.
+• Di HP pilih Pratinjau, lalu ikon layar penuh untuk kembali. Klik persentase untuk kembali ke 100%. Klik judul bagian ringkasan untuk kembali mengedit.
+• Periksa nama, NIP, pejabat, tahun anggaran dan dasar hukum. Beberapa redaksi bawaan merujuk tahun 2026. Pengaturan > Master > Status dokumen menunjukkan dua token SRIKANDI.
+• Ukuran awal mengikuti FIX 04 (F4), A4 bisa dipilih di bawah surat. Ringkasan menampilkan isi dan hanya nama pegawai. Cek pemenggalan halaman dan tata letak akhir di Word.
+• Mode #contoh pada URL hanya untuk demonstrasi dengan nama fiktif. Muat dokumen asli sebelum digunakan.
+
+AVATAR V1.2
+• NIP 18 digit dengan tanggal lahir valid dan kode 1 atau 2 di posisi ke-15 menentukan avatar. Mulai ulang tahun ke-40, gaya senior dipakai (zona waktu Jakarta).
+• Empat pegawai internal tanpa NIP mengikuti pilihan tetap. Eksternal tanpa NIP yang dapat dibaca memakai siluet netral. Klik avatar untuk memilih tampilan lain atau kembali ke Otomatis. Pilihan disimpan lokal bila browser mengizinkan.
+• Ringkasan langsung mengikuti isian. NIP, pangkat dan jabatan ada di daftar kiri dan berkas Word. Klik Lihat rincian untuk dasar hukum dan Ketentuan tetap untuk uraian tambahan. Pengaturan memeriksa token master, dan dokumen akhir divalidasi ulang saat diunduh.
