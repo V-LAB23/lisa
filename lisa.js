@@ -2222,6 +2222,7 @@ function classify(p,today=getJakartaTodayParts().ymd){
 }
 function iconKey(p){return 'lisa12.'+p.source+'.'+avatarKey(p)+'.'+classify(p)}
 function avatarFor(p){
+ if(p.fromMova)return p.face;
  const id=iconKey(p);let v=avatarChoices.get(id);
  if(!v)try{v=localStorage.getItem(id)}catch{}
  return Object.hasOwn(labels,v)?v:classify(p)
@@ -2469,44 +2470,104 @@ author.insertAdjacentHTML('afterend',movaLink);
 let maker=null;
 const anonymous={id:'anonymous',nama:'Anonymous',unit:9,source:'external'};
 const portrait=p=>'<svg viewBox="-26 -26 52 52" aria-hidden="true">'+artFace(p)+'</svg>';
-function people(){
- return state.employeeDb.map(p=>({...p,source:'internal',dbId:p.id,id:'p'+avatarKey(p),unit:units.findIndex(u=>String(p.peran).toLowerCase().includes(u.toLowerCase()))})).filter(p=>p.unit>=0);
+const staffKey='mova.staff.'+config.url;
+let sessionAccess='',pickerSeq=0;
+function access(){
+ if(sessionAccess)return sessionAccess;
+ try{return localStorage.getItem(staffKey)||''}catch{return ''}
+}
+async function movaRequest(code,op,payload={}){
+ const res=await fetch(config.url+'/rest/v1/rpc/mova_staff',{
+  method:'POST',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+  headers:{apikey:config.key,'Content-Type':'application/json'},
+  body:JSON.stringify({op,payload,access_code:code}),signal:AbortSignal.timeout(18000)
+ });
+ const data=await res.json();
+ if(!res.ok)throw Error(data.message||'MOVA tidak dapat dihubungi.');
+ return data;
 }
 function pickMaker(){
- const all=people();
+ const seq=++pickerSeq;
+ let all=[],attempt=0;
  box.oncancel=e=>{if(!maker)e.preventDefault()};
- box.innerHTML='<div class="line"><span class="cap">LISA &nbsp; / &nbsp; GENERATOR SPT</span>'+movaLink+'</div><h2>Siapa yang membuat SPT?</h2><p>Pilih nama untuk langsung masuk. Subbag terisi otomatis.</p><input type="search" id="findMaker" placeholder="Cari nama atau subbag" aria-label="Cari pembuat"><div id="roster"></div><button id="anon" class="personRow ghost">'+portrait(anonymous)+'<span>Anonymous<small>Tanpa subbag</small></span></button><div class="line" style="margin-top:14px"><button id="bring">Muat LISA-Internal.zip</button><input type="file" accept=".zip" hidden id="files">'+(maker?'<button id="backMaker">Kembali</button>':'')+'</div>';
- const choose=p=>{
- maker=p; author.innerHTML=portrait(p)+'<span>'+safe(p.nama.split(' ')[0])+'</span>';
- author.title=p.nama+' · '+(units[p.unit]||'Tanpa subbag')+' · Ganti pembuat';
- author.setAttribute('aria-label',author.title);box.close();
- };
- function search(){
- const list=el('roster');list.replaceChildren();
- const q=el('findMaker').value.trim().toLowerCase();
- all.filter(p=>(p.nama+' '+units[p.unit]).toLowerCase().includes(q)).forEach(p=>{
- const row=document.createElement('button');row.className='personRow';
- row.innerHTML=portrait(p)+'<span>'+safe(p.nama)+'<small>'+safe(units[p.unit])+'</small></span>';
- row.onclick=()=>choose(p);list.append(row);
- });
- if(!list.childElementCount)list.textContent=all.length?'Nama tidak ditemukan.':'Muat LISA-Internal.zip untuk menampilkan daftar pegawai.';
- list.scrollTop=0;
+ box.onclose=()=>{if(seq===pickerSeq&&!box.open){++pickerSeq;box.replaceChildren()}};
+ box.innerHTML=`<div class="line"><span class="cap">LISA &nbsp; / &nbsp; GENERATOR SPT</span>${movaLink}</div>
+ <h2>Siapa yang membuat SPT?</h2>
+ <p id="movaNote" role="status"></p>
+ <form id="staffGate" hidden>
+ <label for="staffLink">Tautan staf MOVA</label>
+ <input id="staffLink" type="password" autocomplete="off" placeholder="Tempel tautan pribadi dari pengelola" required>
+ <small>Akses ini hanya berlaku di tab LISA sampai dimuat ulang.</small>
+ <button class="go" style="margin-top:12px">Hubungkan</button></form>
+ <input type="search" autocomplete="off" id="findMaker" placeholder="Cari nama atau subbag" aria-label="Cari pembuat" hidden>
+ <div id="roster"></div>
+ <button id="anon" class="personRow ghost">${portrait(anonymous)}<span>Anonymous<small>Tanpa subbag</small></span></button>
+ <div class="line" style="margin-top:14px"><button id="refreshMova">Muat ulang dari MOVA</button>${maker?'<button id="backMaker">Kembali</button>':''}</div>`;
+ const list=el('roster'),note=el('movaNote'),find=el('findMaker'),gate=el('staffGate'),link=el('staffLink'),refresh=el('refreshMova');
+ function choose(p){
+  maker=p;author.innerHTML=portrait(p)+'<span>'+safe(p.nama.split(' ')[0])+'</span>';
+  author.title=p.nama+' · '+(units[p.unit]||'Tanpa subbag')+' · Ganti pembuat';
+  author.setAttribute('aria-label',author.title);box.close();
  }
- el('findMaker').oninput=search;search();
- el('anon').onclick=()=>choose(anonymous);
+ function search(){
+  list.replaceChildren();
+  const q=find.value.trim().toLowerCase();
+  for(const p of all){
+   if(!(p.nama+' '+units[p.unit]).toLowerCase().includes(q))continue;
+   const row=document.createElement('button');row.className='personRow';
+   row.innerHTML=portrait(p)+'<span>'+safe(p.nama)+'<small>'+safe(units[p.unit])+'</small></span>';
+   row.onclick=()=>choose(p);list.append(row);
+  }
+  if(!list.childElementCount)list.textContent='Nama tidak ditemukan.';
+  list.scrollTop=0;
+ }
+ async function load(code=access(),temporary=false){
+  const n=++attempt,active=()=>seq===pickerSeq&&n===attempt&&box.open;
+  all=[];list.replaceChildren();find.hidden=true;gate.hidden=true;link.value='';
+  if(!code){gate.hidden=false;note.textContent='Buka tautan staf MOVA di browser ini atau tempel di bawah. Daftar nama akan muncul otomatis.';return}
+  refresh.disabled=true;note.textContent='Mengambil daftar pembuat dari MOVA…';
+  try{
+   const data=await movaRequest(code,'read');
+   if(!active())return;
+   if(!Array.isArray(data?.people))throw Error('invalid');
+   all=data.people.filter(p=>p&&typeof p.id==='string'&&p.id&&typeof p.nama==='string'&&p.nama.trim()&&Number.isInteger(p.unit)&&p.unit>=0&&p.unit<units.length)
+    .map(({id,nama,unit,face})=>({id,nama:nama.trim(),unit,face:['L','P','LS','PS'].includes(face)?face:'I',source:'internal',fromMova:true}));
+   if(temporary)sessionAccess=code;
+   if(!all.length){note.textContent='Belum ada pegawai dengan subbag di MOVA. Periksa master MOVA.';return}
+   note.textContent=all.length+' pembuat dari MOVA · Subbag terisi otomatis.';
+   find.hidden=false;search();if(matchMedia('(pointer:fine)').matches)find.focus();
+  }catch(err){
+   if(!active())return;
+   const denied=/tautan staf|akses tidak/i.test(err.message);
+   if(denied&&!temporary)sessionAccess='';
+   note.textContent=denied?'Tautan staf ditolak. Gunakan tautan terbaru dari pengelola.':'Gagal memuat daftar MOVA. Periksa jaringan, lalu muat ulang.';
+   gate.hidden=false;
+  }finally{if(active())refresh.disabled=false}
+ }
+ gate.onsubmit=e=>{
+  e.preventDefault();
+  try{
+   const u=new URL(link.value.trim()),code=new URLSearchParams(u.hash.slice(1)).get('akses');
+   if(u.origin!=='https://v-lab23.github.io'||!/^\/mova\/?$/i.test(u.pathname)||!code?.trim())throw Error();
+   load(code.trim(),true);
+  }catch{link.value='';note.textContent='Gunakan tautan staf lengkap yang memuat #akses= dari pengelola.'}
+ };
+ find.oninput=search;refresh.onclick=()=>load();el('anon').onclick=()=>choose(anonymous);
  if(maker)el('backMaker').onclick=()=>box.close();
- el('bring').onclick=()=>el('files').click();
- el('files').onchange=async e=>{if(e.target.files.length){box.close();await loadBundle(e.target.files[0]);maker=null;pickMaker()}};
  if(!box.open)box.showModal();
- el('findMaker').focus();
+ load();
 }
+window.addEventListener('storage',e=>{
+ if(e.key!==staffKey||!box.open||!el('roster'))return;
+ sessionAccess='';pickMaker();
+});
 author.onclick=pickMaker;
 function checkTrip(){
- if(!maker || (maker.unit!==9&&!people().some(p=>p.id===maker.id&&p.unit===maker.unit))){maker=null;pickMaker();return Promise.resolve(false)}
+ if(!maker){maker=null;pickMaker();return Promise.resolve(false)}
  return new Promise(resolve=>{
  const task=state.task,internal=state.selectedAssignees.filter(p=>p.source==='internal'),n=state.selectedAssignees.length-internal.length;
- const manual=task.mode==='manual', key='mova.staff.'+config.url;
- let code='';try{code=localStorage.getItem(key)||''}catch{}
+ const manual=task.mode==='manual';
+
  box.innerHTML='<div class="line"><span class="cap">LISA &nbsp; → &nbsp; MOVA</span>'+movaLink+'</div><h2>Daftarkan perjalanan</h2><p>'+safe(maker.nama)+' · '+safe(units[maker.unit]||'Tanpa subbag')+'</p><form id="tripCheck"><label for="trTitle">Nama kegiatan</label><input id="trTitle" maxlength="500" required><label for="trCity">Tujuan</label><input id="trCity" maxlength="120" required><div class="pair"><div><label for="trStart">Mulai</label><input id="trStart" required type="date"></div><div><label for="trEnd">Selesai</label><input id="trEnd" required type="date"></div></div><p style="margin-top:12px">'+internal.length+' peserta internal · '+internal.map(p=>safe(p.nama.split(',')[0])).join(', ')+(n?'<br>'+n+' peserta eksternal hanya tercantum di Word.':'')+'</p><small>Data di sini hanya untuk MOVA. Jadwal yang tersedia akan dicatat sebagai Menunggu paraf sebelum Word diunduh.</small><div class="error" role="alert" id="trErr"></div><div class="line"><button type="button" id="trCancel">Kembali</button><button class="go" id="trSave">'+(internal.length?'Cek, simpan & unduh':'Unduh khusus eksternal')+'</button></div></form>';
  el('trTitle').value=manual?'':task.name;el('trCity').value=manual?'':task.city;
  el('trStart').value=manual?'':task.dateStart;el('trEnd').value=manual?'':task.dateEnd||task.dateStart;
@@ -2515,12 +2576,6 @@ function checkTrip(){
  const done=ok=>{box.close();resolve(ok)};
  box.oncancel=e=>{e.preventDefault();if(!pending)done(false)};
  el('trCancel').onclick=()=>done(false);
- async function rpc(op,payload={}){
- const r=await fetch(config.url+'/rest/v1/rpc/mova_staff',{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({op,payload,access_code:code}),signal:AbortSignal.timeout(18000)});
- const data=await r.json();
- if(!r.ok)throw Error(data.message||'MOVA tidak dapat dihubungi.');
- return data;
- }
  el('tripCheck').onsubmit=async e=>{
  e.preventDefault();if(pending)return;
  if(!internal.length)return done(true);
@@ -2530,9 +2585,9 @@ function checkTrip(){
  try{
  const title=el('trTitle').value.trim(),city=el('trCity').value.trim(),start=el('trStart').value,end=el('trEnd').value;
  if(!title||!city||!start||!end||end<start)throw Error('Periksa kegiatan, tujuan dan rentang tanggal.');
- try{code=localStorage.getItem(key)||''}catch{}
+ const code=access();
  if(!code)throw Error('Buka tautan staf MOVA di browser ini, lalu coba lagi di tab LISA.');
- const db=await rpc('read');
+ const db=await movaRequest(code,'read');
  if(maker.unit!==9&&!db.people.some(p=>p.id===maker.id&&p.unit===maker.unit))throw Error('Subbag pembuat tidak cocok. Periksa master MOVA.');
  const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
  const ids=internal.map(p=>{
@@ -2551,7 +2606,7 @@ function checkTrip(){
  }
  const x=active[0];throw Error('Jadwal bentrok untuk '+db.people.filter(p=>ids.includes(p.id)&&x.ids.includes(p.id)).map(p=>p.nama).join(', ')+' · '+x.title+' ('+x.start+' – '+x.end+').');
  }
- const result=await rpc('save',{...t,id:crypto.randomUUID(),status:'Menunggu paraf',rev:0,number:''});
+ const result=await movaRequest(code,'save',{...t,id:crypto.randomUUID(),status:'Menunggu paraf',rev:0,number:''});
  done(true);
  }catch(ex){err.textContent=ex.message==='Data perjalanan tidak lengkap'&&maker.unit===9?'Aktifkan dukungan Anonymous di database MOVA terlebih dahulu.':ex.message}
  finally{pending=false;btn.disabled=cancel.disabled=false;btn.textContent='Cek, simpan & unduh'}
