@@ -2470,18 +2470,14 @@ author.insertAdjacentHTML('afterend',movaLink);
 let maker=null;
 const anonymous={id:'anonymous',nama:'Anonymous',unit:9,source:'external'};
 const portrait=p=>'<svg viewBox="-26 -26 52 52" aria-hidden="true">'+artFace(p)+'</svg>';
-const staffKey='mova.staff.'+config.url;
-let sessionAccess='',pickerSeq=0;
-function access(){
- if(sessionAccess)return sessionAccess;
- try{return localStorage.getItem(staffKey)||''}catch{return ''}
-}
-async function movaRequest(code,op,payload={}){
- const res=await fetch(config.url+'/rest/v1/rpc/mova_staff',{
+let pickerSeq=0;
+const requestsByForm=new Map();
+async function publicRPC(name,body){
+ const res=await fetch(config.url+'/rest/v1/rpc/'+name,{
   method:'POST',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
-  headers:{apikey:config.key,'Content-Type':'application/json'},
-  body:JSON.stringify({op,payload,access_code:code}),signal:AbortSignal.timeout(18000)
+  headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)
  });
+ if(res.status===404)throw Error('Pengelola perlu menjalankan MOVA-LISA-V1.7.sql di Supabase.');
  const data=await res.json();
  if(!res.ok)throw Error(data.message||'MOVA tidak dapat dihubungi.');
  return data;
@@ -2537,7 +2533,7 @@ function pickMaker(){
    find.hidden=false;search();if(matchMedia('(pointer:fine)').matches)find.focus();
   }catch(err){
    if(!active())return;
-   note.textContent=err.message==='setup'?'Daftar pembuat belum aktif. Minta pengelola menjalankan LISA-Pembuat-V1.6.sql di Supabase MOVA.':'Gagal memuat daftar MOVA. Periksa jaringan, lalu muat ulang.';
+   note.textContent=err.message==='setup'?'Daftar pembuat belum aktif. Minta pengelola menjalankan MOVA-LISA-V1.7.sql di Supabase MOVA.':'Gagal memuat daftar MOVA. Periksa jaringan, lalu muat ulang.';
   }finally{if(active())refresh.disabled=false}
  }
  find.oninput=search;refresh.onclick=()=>load();el('anon').onclick=()=>choose(anonymous);
@@ -2556,9 +2552,6 @@ function checkTrip(){
  el('trTitle').value=manual?'':task.name;el('trCity').value=manual?'':task.city;
  el('trStart').value=manual?'':task.dateStart;el('trEnd').value=manual?'':task.dateEnd||task.dateStart;
  if(!internal.length)box.querySelectorAll('input,label').forEach(x=>x.hidden=x.disabled=true);
- const staff=document.createElement('div');
- staff.innerHTML='<label for="staffLink">Akses staf untuk menyimpan ke MOVA</label><input id="staffLink" type="password" autocomplete="off" placeholder="Tempel tautan staf MOVA"><small>Atau buka tautan staf di browser ini lalu coba lagi. Tautan yang ditempel hanya dipakai di tab ini.</small>';
- el('trErr').before(staff);staff.hidden=!internal.length||!!access();
  let pending=false;
  const done=ok=>{box.close();resolve(ok)};
  box.oncancel=e=>{e.preventDefault();if(!pending)done(false)};
@@ -2572,20 +2565,7 @@ function checkTrip(){
  try{
  const title=el('trTitle').value.trim(),city=el('trCity').value.trim(),start=el('trStart').value,end=el('trEnd').value;
  if(!title||!city||!start||!end||end<start)throw Error('Periksa kegiatan, tujuan dan rentang tanggal.');
- let code=access();
- const raw=el('staffLink').value.trim();
- if(raw){
-  el('staffLink').value='';
-  try{
-   const u=new URL(raw);
-   code=new URLSearchParams(u.hash.slice(1)).get('akses')?.trim();
-   if(u.origin!=='https://v-lab23.github.io'||!/^\/mova\/?$/i.test(u.pathname)||!code)throw Error();
-  }catch{throw Error('Gunakan tautan lengkap MOVA yang memuat #akses=.')}
- }
- if(!code){staff.hidden=false;throw Error('Diperlukan akses staf untuk menyimpan perjalanan.')}
- const db=await movaRequest(code,'read');
- if(raw)sessionAccess=code;
- if(maker.unit!==9&&!db.people.some(p=>p.id===maker.id&&p.unit===maker.unit))throw Error('Subbag pembuat tidak cocok. Periksa master MOVA.');
+ const db=await publicRPC('mova_calendar_v1',{period:start.slice(0,7)});
  const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
  const ids=internal.map(p=>{
  const a=db.people.filter(x=>normalize(x.nama)===normalize(p.nama));
@@ -2594,18 +2574,12 @@ function checkTrip(){
  });
  if(new Set(ids).size!==ids.length)throw Error('Ada peserta yang dipilih dua kali.');
  const t={title,city,start,end,ids,maker:maker.id,unit:maker.unit};
- const active=db.trips.filter(x=>x.status!=='Batal'&&x.start<=end&&x.end>=start&&x.ids.some(i=>ids.includes(i)));
- if(active.length){
- const match=active.find(x=>Object.keys(t).every(k=>k==='ids'?x.ids.length===ids.length&&ids.every(i=>x.ids.includes(i)):x[k]===t[k]));
- if(match&&active.length===1){
- if(confirm('Perjalanan identik sudah ada di MOVA. Unduh Word tanpa mencatat ulang?'))return done(true);
- throw Error('Tidak ada data yang ditambahkan.');
- }
- const x=active[0];throw Error('Jadwal bentrok untuk '+db.people.filter(p=>ids.includes(p.id)&&x.ids.includes(p.id)).map(p=>p.nama).join(', ')+' · '+x.title+' ('+x.start+' – '+x.end+').');
- }
- const result=await movaRequest(code,'save',{...t,id:crypto.randomUUID(),status:'Menunggu paraf',rev:0,number:''});
+ const key=JSON.stringify(t);
+ if(!requestsByForm.has(key))requestsByForm.set(key,crypto.randomUUID());
+ const result=await publicRPC('lisa_submit_v1',{payload:{...t,id:requestsByForm.get(key)}});
+ if(result?.saved!==true)throw Error('Belum ada konfirmasi MOVA. Coba lagi tanpa mengubah isian.');
  done(true);
- }catch(ex){if(/tautan staf|akses tidak/i.test(ex.message)){sessionAccess='';staff.hidden=false}err.textContent=ex.message==='Data perjalanan tidak lengkap'&&maker.unit===9?'Aktifkan dukungan Anonymous di database MOVA terlebih dahulu.':ex.message}
+ }catch(ex){err.textContent=ex.name==='TimeoutError'||ex.name==='TypeError'?'Koneksi terputus. Coba lagi di tab ini dengan isian yang sama.':ex.message}
  finally{pending=false;btn.disabled=cancel.disabled=false;btn.textContent='Cek, simpan & unduh'}
  };
  box.showModal();
