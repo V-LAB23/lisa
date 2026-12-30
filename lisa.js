@@ -276,7 +276,7 @@
               'warning'
             );
           } else {
-            showToast(`Master SPT ${targetType} ("${file.name}") berhasil dimuat dan tervalidasi SRIKANDI.`, 'success');
+            if(!busy)showToast(`Master SPT ${targetType} ("${file.name}") berhasil dimuat dan tervalidasi SRIKANDI.`, 'success');
           }
 
           checks[targetType]={nomorNaskah:hasNomor,ttdPengirim:hasTtd}; state.masters[targetType] = arrayBuffer;
@@ -864,6 +864,13 @@
         // ---------------------------------------------------------------------
         if (signerTbl) {
           updateSignerTableSafely(xmlDoc, signerTbl);
+          const profile=state.sptType==='KABIRO'?state.config.signerKabiro:state.config.signerStaf;
+          for(const node of getWElements(xmlDoc,'t')){
+            const m=node.textContent.match(/^(\s*)\[\[lisa_(nama|nip|pangkat)\]\]$/);
+            if(!m)continue;
+            const val=String(profile[m[2]]||'').trim();
+            node.textContent=m[1]+(m[2]==='nip'&&!/^NIP/i.test(val)?'NIP ':'')+val;
+          }
         } else {
           throw new Error('Blok penandatanganan pada master DOCX tidak ditemukan.');
         }
@@ -1192,7 +1199,7 @@
 
           renderEmployeeDbList();
           updateAllUI();
-          showToast(`Berhasil memuat ${parsedEmployees.length} pegawai dari "${file.name}".`, 'success');
+          if(!busy)showToast(`Berhasil memuat ${parsedEmployees.length} pegawai dari "${file.name}".`, 'success');
         } catch (err) {
           if(busy)throw err; console.error(err);
           showToast(`Gagal membaca file Excel: ${err.message}`, 'error');
@@ -1714,7 +1721,7 @@ function updateSrikandiIndicators() {
       async function validateAndDownloadDocx() {
         if(busy)return;
         const signer=state.sptType==='STAF'?state.config.signerStaf:state.config.signerKabiro;
-        if(!signer.nama || !signer.nip || (state.sptType==='KABIRO'&&!state.config.kabiroProfile.nama))return showToast('Muat LISA-Internal.zip atau isi profil pejabat di Pengaturan terlebih dahulu.','warning');
+        if(!signer.nama || !signer.nip || (state.sptType==='KABIRO'&&!state.config.kabiroProfile.nama))return showToast('Buka tautan internal LISA dari Biro agar profil pejabat dan data pegawai aktif otomatis.','warning');
         if(!state.masters[state.sptType]&&!confirm('Master asli belum dimuat. Unduh draf dengan template darurat FIX 04?'))return;
         const errors = [];
 
@@ -2287,7 +2294,7 @@ function illustration(i){return `<svg viewBox="0 0 290 174" fill="#11224b" strok
 function syncUI(){
  renderOverview();
  el('summary').textContent=[state.config.dasarHukum.filter(x=>x.active).length+' dasar hukum'+(state.undangan.enabled?' + undangan':''),state.selectedAssignees.length+' orang dipilih',state.task.city||'Uraian dan waktu',state.sign.dateText||'Penetapan'][current];
- el('pack').classList.toggle('loaded',!!state.masters[state.sptType]);el('status').textContent=busy?'Memuat…':state.masters[state.sptType]?'Master • '+state.employeeDb.length+' pegawai':'Muat data';
+ el('pack').classList.toggle('loaded',!!state.masters[state.sptType]);el('status').textContent=busy?'Memuat…':state.masters[state.sptType]?(state.employeeDb.length?'Master • '+state.employeeDb.length+' pegawai':'Master Word siap'):'Master belum siap';
  for(const size of ['A4','F4'])el('btn-paper-'+size.toLowerCase()).classList.toggle('nb-btn-active',size===state.paperSize);
  el('stack').classList.toggle('staff',current===1);
 }
@@ -2321,7 +2328,7 @@ function storageOp(mode,values){
     tx.oncomplete=()=>resolve(out);
     tx.onabort=()=>reject(tx.error);
     if(mode==='get'){
-     for(const key of ['config','STAF','KABIRO','employees','profiles','saved']){
+     for(const key of ['config','STAF','KABIRO','employees','profiles','saved','officeKey']){
       const r=s.get(key);r.onsuccess=()=>out[key]=r.result
      }
     }else if(mode==='clear')s.clear();
@@ -2333,7 +2340,7 @@ function storageOp(mode,values){
 function masterRecord(t){return {data:state.masters[t],name:state.masterNames[t],tokens:checks[t]}}
 function employeeRecord(){return {rows:state.employeeDb,warning:state.hasNipPrecisionWarning}}
 function stamp(ts){storageStatus('Tersimpan di browser ini · '+new Date(ts).toLocaleString('id-ID'))}
-let saving=Promise.resolve();
+let saving=Promise.resolve(),officeKey=null;
 function remember(values){
  const record=structuredClone({...values,saved:Date.now()});
  storageStatus('Menyimpan…');
@@ -2346,7 +2353,7 @@ function remember(values){
 async function hydrate(){
  document.body.inert=true;
  try{
-  const v=await storageOp('get');
+  const v=await storageOp('get');officeKey=v.officeKey||null;
   if(v.profiles)Object.assign(DEFAULT_CONFIG,v.profiles);
   if(v.config)state.config=v.config;
   else if(v.profiles)Object.assign(state.config,structuredClone(v.profiles));
@@ -2361,7 +2368,7 @@ async function hydrate(){
  finally{document.body.inert=false;document.body.dataset.ready='yes'}
 }
 async function forgetLocal(){
- if(!confirm('Hapus master, data pegawai, profil, pilihan avatar dan pengaturan LISA dari browser ini? Halaman akan dimuat ulang dan isian surat saat ini akan hilang. File asli tetap ada.'))return;
+ if(!confirm('Hapus akses internal, master lokal, data pegawai, profil, pilihan avatar dan pengaturan LISA dari browser ini? Halaman akan dimuat ulang dan isian surat saat ini akan hilang. File asli tetap ada.'))return;
  document.body.inert=true;
  try{
   await saving;await storageOp('clear');
@@ -2370,9 +2377,59 @@ async function forgetLocal(){
  }catch{document.body.inert=false;showToast('Gagal menghapus data browser.','error')}
 }
 
+let autoNotice='';
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#biro='))location.reload()});
+const linkCode=new URLSearchParams(location.hash.slice(1)).get('biro');
+if(linkCode!==null)history.replaceState(null,'',location.pathname+location.search);
+async function initBuiltin(){
+ busy=true;document.body.inert=true;syncUI();
+ try{
+  for(const t of ['STAF','KABIRO']){
+   if(state.masters[t])continue;
+   const file=t.toLowerCase()+'.docx';
+   const response=await fetch('master/'+file+'?v=18',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)});
+   if(!response.ok)throw Error('master');
+   await handleMasterDocxUpload(new File([await response.arrayBuffer()],file),t);
+   if(!checks[t]?.nomorNaskah||!checks[t]?.ttdPengirim)throw Error('master');
+  }
+  if(!linkCode&&!officeKey)return;
+  let key=officeKey;
+  if(linkCode){
+   if(!/^[A-Za-z0-9_-]{43}$/.test(linkCode))throw Error('link');
+   const raw=Uint8Array.from(atob(linkCode.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+   key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  }
+  const res=await fetch('master/biro-v18.bin',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)});
+  if(!res.ok)throw Error('link');
+  const sealed=new Uint8Array(await res.arrayBuffer());
+  const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.slice(0,12),additionalData:new TextEncoder().encode('lisa-v18')},key,sealed.slice(12));
+  const pkg=await JSZip.loadAsync(clear);
+  const profiles=JSON.parse(await pkg.file('profil.json').async('string'));
+  for(const k of ['signerStaf','signerKabiro','kabiroProfile']){
+   if(!profiles[k]?.nama||!profiles[k]?.nip)throw Error('link');
+   DEFAULT_CONFIG[k]=structuredClone(profiles[k]);
+   if(!state.config[k]?.nama&&!state.config[k]?.nip)state.config[k]=profiles[k];
+  }
+  if(!state.employeeDb.length){
+   const data=await pkg.file('db.xlsx').async('arraybuffer');
+   await handleExcelUpload(new File([data],'Pegawai Biro.xlsx'));
+  }
+  if(linkCode){
+   officeKey=key;
+   try{await storageOp('put',{officeKey:key})}
+   catch{autoNotice='Akses aktif untuk sesi ini. Gunakan tautan internal lagi saat membuka LISA.'}
+  }
+ }catch(e){
+  autoNotice=(!state.masters.STAF||!state.masters.KABIRO)?'Master Word belum tersedia. Periksa folder master di GitHub lalu muat ulang.':'Data internal gagal dibuka. Gunakan tautan internal LISA yang lengkap.';
+ }finally{
+  busy=false;document.body.inert=false;renderEmployeeDbList();updateAllUI();schedulePreviewRender(true);
+ }
+}
+
 async function restore(){
  el('eraseLocal').onclick=forgetLocal;
  await hydrate();
+ await initBuiltin();
  if(location.hash==='#contoh'){
  state.selectedAssignees=['Ratri Kusuma, S.E.','Arya Nugraha, S.E.'].map((nama,i)=>({nama,jabatan:i?'Penelaah Teknis Kebijakan':'Analis Perekonomian',nip:'—',pangkat:'—',uid:generateUid(),source:'external'}));
  renderSelectedAssigneesList();updateAllUI();go(1)
@@ -2419,7 +2476,7 @@ function setup(){
  document.addEventListener('pointerdown',e=>{if(!db.contains(e.target))db.classList.remove('show-db')});
  db.addEventListener('keydown',e=>{if(e.key==='Escape'){db.classList.remove('show-db');search.blur()}});
  el('panel-dasar-hukum-summary').classList.remove('hidden');
- el('pack').setAttribute('aria-label','Muat LISA-Internal.zip');
+ el('pack').setAttribute('aria-label','Ganti paket master secara manual');
  
  el('tabs').innerHTML=names.map((n,i)=>`<button style="--tab:${colors[i]}"><svg viewBox="0 0 180 60" preserveAspectRatio="none"><path fill="currentColor" d="M0 60C15 60 16 2 39 2H141C164 2 165 60 180 60Z"/></svg><span>0${i+1} &nbsp;</span>${n}</button>`).join('');
  [...el('tabs').children].forEach((b,i)=>b.onclick=()=>go(i));
@@ -2490,6 +2547,7 @@ function pickMaker(){
  box.innerHTML=`<div class="line"><span class="cap">LISA &nbsp; / &nbsp; GENERATOR SPT</span>${movaLink}</div>
  <h2>Siapa yang membuat SPT?</h2>
  <p id="movaNote" role="status"></p>
+ ${autoNotice||!state.employeeDb.length?'<small style="background:#fff1ce;padding:9px;border-radius:10px;margin-bottom:10px">'+safe(autoNotice||'Master Word siap. Buka tautan internal LISA dari Biro untuk mengaktifkan data lengkap pegawai di perangkat ini.')+'</small>':''}
  <input type="search" autocomplete="off" id="findMaker" placeholder="Cari nama atau subbag" aria-label="Cari pembuat" hidden>
  <div id="roster"></div>
  <button id="anon" class="personRow ghost">${portrait(anonymous)}<span>Anonymous<small>Tanpa subbag</small></span></button>

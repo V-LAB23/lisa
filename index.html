@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<meta name="referrer" content="no-referrer">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LISA V1.7 • Generator SPT</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="lisa.css?v=14"><link rel="stylesheet" href="link.css?v=15"></head><body>
+<title>LISA V1.8 • Generator SPT</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="lisa.css?v=14"><link rel="stylesheet" href="link.css?v=15"></head><body>
 <header id="top"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 52"><path fill="#fff" d="M2 22L19 4Q21 2 26 2H39L54 17V43Q54 49 48 49H8Q2 49 2 43Z"/><path fill="#abb9ff" d="M2 22H15Q21 22 21 16V4Z"/><g fill="#111f47" class="blink"><ellipse cx="24" cy="32" rx="5" ry="7"/><ellipse cx="40" cy="32" rx="5" ry="7"/></g></svg>LISA</div><span class="subtitle">Generator SPT</span>
 <div class="switcher"><button id="btn-type-staf" class="nb-btn-active">Staf</button><button id="btn-type-kabiro">Kabiro</button></div>
-<div class="actions"><button id="author" title="Ganti pembuat"></button><button id="pack" title="Muat LISA-Internal.zip"><i data-lucide="folder-open"></i><span id="status">Muat data</span></button><input id="packfile" type="file" accept=".zip" hidden>
+<div class="actions"><button id="author" title="Ganti pembuat"></button><button id="pack" title="Ganti paket master secara manual"><i data-lucide="folder-open"></i><span id="status">Menyiapkan…</span></button><input id="packfile" type="file" accept=".zip" hidden>
 <button id="btn-reset-form" title="Kosongkan formulir"><i data-lucide="rotate-ccw"></i></button>
 <button id="btn-open-settings" title="Pengaturan"><i data-lucide="settings"></i></button>
 <button id="btn-download-word"><i data-lucide="download"></i><span>Unduh Word</span></button></div></header>
@@ -370,7 +371,7 @@
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
 
         <!-- TAB 1: MASTER DOCX & DATABASE EXCEL -->
-        <div id="tab-files" class="stab-content space-y-4"><div style="padding:12px 16px;background:#e6f6ef;border-radius:14px;font-size:14px"><strong id="saveState" role="status">Memeriksa penyimpanan…</strong><p>Master dan Excel tersimpan otomatis. Untuk perubahan pejabat, dasar hukum dan ukuran kertas, klik Simpan Konfigurasi.</p><button id="eraseLocal" type="button" style="margin-top:6px;color:#972638;text-decoration:underline">Hapus data lokal LISA</button></div>
+        <div id="tab-files" class="stab-content space-y-4"><div style="padding:12px 16px;background:#e6f6ef;border-radius:14px;font-size:14px"><strong id="saveState" role="status">Memeriksa penyimpanan…</strong><p>Master Word tersedia otomatis. File yang diimpor manual diprioritaskan. Untuk perubahan pejabat, dasar hukum dan ukuran kertas, klik Simpan Konfigurasi.</p><button id="eraseLocal" type="button" style="margin-top:6px;color:#972638;text-decoration:underline">Hapus data lokal LISA</button></div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <!-- Master SPT Staf -->
             <div class="nb-card-sm p-3 bg-white">
@@ -558,4 +559,4 @@
     </div>
   </div>
 
-<dialog id="bridge" aria-label="LISA dan MOVA"></dialog><script src="vendor/jszip.min.js"></script><script src="vendor/xlsx.full.min.js"></script><script src="vendor/lucide.min.js"></script><script src="lisa.js?v=1.7"></script></body></html>
+<dialog id="bridge" aria-label="LISA dan MOVA"></dialog><script src="vendor/jszip.min.js"></script><script src="vendor/xlsx.full.min.js"></script><script src="vendor/lucide.min.js"></script><script src="lisa.js?v=1.8"></script></body></html>

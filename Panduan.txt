@@ -1,23 +1,27 @@
-LISA • Midnight & Butter | v1.7
+LISA • Midnight & Butter | v1.8
 Generator SPT Biro Perekonomian — mesin FIX 04
 
-AKTIVASI V1.7
-Jalankan MOVA-LISA-V1.7.sql sekali di SQL Editor Supabase MOVA sebelum memperbarui GitHub. Periksa jumlah_pembuat (42 pada master saat ini). Nama, kode avatar, ID dan subbag pembuat dapat diakses siapa saja melalui API. Jangan unggah SQL atau data internal ke GitHub.
+MASTER OTOMATIS V1.8
+Template Staf dan Kabiro sudah ada di folder master. Jangan ubah nama berkas di dalamnya. Template dan basis data yang diimpor manual sebelumnya tetap diprioritaskan.
+Bagikan tautan dalam LISA-Tautan-Internal.txt secara pribadi kepada staf. Jangan unggah TXT ke GitHub atau kirim ke grup publik. Siapa pun pemegang tautan dapat membuka seluruh paket data pegawai. Jika tautan bocor, ganti kunci serta paket terenkripsi dan anggap salinan lama sudah dapat diakses.
+Tautan memasukkan kunci akses ke browser lalu menghapus fragmen dari bilah alamat. Setelah itu buka alamat biasa dari browser yang sama. Akses bisa dihapus melalui Pengaturan > Master & Database > Hapus data lokal. Jangan gunakan profil bersama untuk data internal. Situs lain pada origin GitHub Pages yang sama harus tepercaya.
+Paket merupakan salinan tetap data internal saat versi ini dibuat. Perubahan Excel atau Word di Drive tidak memperbaruinya otomatis.
+
+PRASYARAT MOVA
+Jika versi 1.7 sudah aktif, lewati langkah SQL. Jika belum, jalankan MOVA-LISA-V1.7.sql sekali di SQL Editor Supabase MOVA sebelum memperbarui GitHub. Periksa jumlah_pembuat (42 pada master saat ini). Nama, kode avatar, ID dan subbag pembuat dapat diakses siapa saja melalui API. Jangan unggah SQL atau data internal ke GitHub.
 Kalender publik menunjukkan 46 nama dan status bertugas per hari. Rekapan serta detail kegiatan tetap memerlukan akses staf. Pengaju publik bisa menggunakan nama orang lain. Pengelola perlu memeriksa jadwal sebelum mengesahkan perjalanan.
 Pengajuan dari LISA hanya berstatus Menunggu paraf dan langsung memblokir tanggal. Jika koneksi putus, ulangi unduh pada tab yang sama tanpa mengubah isian agar permintaan dikenali. Jika sudah pindah tab atau memuat ulang, periksa MOVA untuk jadwal yang telah tercatat.
 Batas bersama untuk jalur baru adalah 60 pengajuan berhasil per menit. Untuk menutup akses baru, lihat perintah pencabutan di bagian akhir SQL.
 
 GITHUB PAGES
-1. Ekstrak LISA-GitHub-V1.7.zip. Unggah seluruh isinya ke root repositori, termasuk folder vendor. index.html harus di root.
+1. Ekstrak LISA-GitHub-V1.8.zip. Unggah seluruh isinya ke root repositori, termasuk folder vendor. index.html harus di root.
 2. GitHub > Settings > Pages > Deploy from a branch > main > /(root) > Save.
-3. Buka https://v-lab23.github.io/lisa/ dan pilih nama tanpa tautan staf.
-   Nama, avatar dan subbag pembuat dimuat langsung dari MOVA setiap kali pop-up dibuka. Tidak ada salinan daftar pembuat yang disimpan LISA. Klik avatar untuk ganti nama. Jika layanan tidak tersedia, coba Muat ulang dari MOVA.
-   Untuk membuat dokumen Word di komputer baru, setelah memilih nama klik ikon folder dan pilih LISA-Internal.zip tanpa diekstrak. Gunakan hanya pada situs milik sendiri yang dipercaya. Gunakan profil browser pribadi. Pada komputer bersama hapus data lokal LISA di Pengaturan setelah selesai.
-4. Master, database hasil impor dan profil disimpan di IndexedDB browser. Perubahan konfigurasi harus disimpan dengan Simpan Konfigurasi. Tunggu konfirmasi Tersimpan. Jika pindah situs, browser, perangkat, alamat file, mode privat atau data situs terhapus, muat ulang ZIP internal. Simpan cadangan ZIP. Jangan beri akses profil browser kepada pihak lain. Isian surat tidak disimpan sebagai draf otomatis.
+3. Pada perangkat baru, klik tautan internal yang dibagikan pengelola. Pilih nama. Periksa indikator 46 pegawai. Tidak perlu unggah dokumen.
+4. Jika pindah profil atau menghapus data situs, buka kembali tautan internal. Alamat biasa memuat master Word dan daftar pembuat, tetapi tidak memberikan akses awal ke NIP. Perubahan pejabat disimpan dengan Simpan Konfigurasi.
 5. Tombol radar membuka MOVA di tab baru. Pilih pembuat setiap kali membuka LISA, lalu klik avatar untuk berganti nama. Pilihan nama tidak memverifikasi identitas.
 
 PRIVAT
-Jangan unggah LISA-Internal.zip, file Excel, profil pejabat atau master DOCX ke repositori. ZIP internal berisi data pegawai tanpa enkripsi, simpan di perangkat kantor yang aman. Gunakan hanya paket yang dikenal. Untuk memperbarui Excel atau DOCX lokal, ganti berkas di dalam ZIP dengan nama sama (db.xlsx, staf.docx, kabiro.docx, profil.json), tanpa subfolder. Bisa juga impor satu per satu lewat Pengaturan. Paket lokal adalah salinan, tidak tersinkron dengan Drive.
+Jangan unggah LISA-Internal.zip, file Excel, profil pejabat atau DOCX asli yang berisi data pribadi ke repositori. Template dalam folder master sudah dibersihkan. ZIP internal berisi data pegawai tanpa enkripsi, simpan di perangkat kantor yang aman. Gunakan hanya paket yang dikenal. Untuk memperbarui Excel atau DOCX lokal, ganti berkas di dalam ZIP dengan nama sama (db.xlsx, staf.docx, kabiro.docx, profil.json), tanpa subfolder. Bisa juga impor satu per satu lewat Pengaturan. Paket lokal adalah salinan, tidak tersinkron dengan Drive.
 
 PENGGUNAAN
 • Pilih Staf/Kabiro sebelum menambah pegawai. Mengganti jenis dapat mengganti daftar pelaksana sesuai FIX 04.
@@ -33,6 +37,6 @@ AVATAR V1.7
 • Ringkasan langsung mengikuti isian. NIP, pangkat dan jabatan ada di daftar kiri dan berkas Word. Klik Lihat rincian untuk dasar hukum dan Ketentuan tetap untuk uraian tambahan. Pengaturan memeriksa token master, dan dokumen akhir divalidasi ulang saat diunduh.
 
 INTEGRASI MOVA
-• Setelah SQL berhasil, ekstrak MOVA-GitHub-V1.3.zip ke root repositori mova dan LISA-GitHub-V1.7.zip ke root repositori lisa. Pertahankan berkas lainnya. Pastikan proyek Supabase yang dipakai sama.
+• Setelah SQL berhasil, ekstrak MOVA-GitHub-V1.3.zip ke root repositori mova dan LISA-GitHub-V1.8.zip ke root repositori lisa. Pertahankan berkas lainnya. Pastikan proyek Supabase yang dipakai sama.
 • Pencatatan peserta internal memerlukan internet. Periksa kegiatan, kota dan rentang tanggal sebelum menyimpan. Peserta eksternal hanya masuk Word. Jika seluruh peserta eksternal, perjalanan tidak dicatat di MOVA.
 • Mode publik hanya memuat kalender. Gunakan tautan staf untuk membuka rekap atau ikon pengaturan untuk masuk sebagai pengelola. 
