@@ -2494,16 +2494,11 @@ function pickMaker(){
  box.innerHTML=`<div class="line"><span class="cap">LISA &nbsp; / &nbsp; GENERATOR SPT</span>${movaLink}</div>
  <h2>Siapa yang membuat SPT?</h2>
  <p id="movaNote" role="status"></p>
- <form id="staffGate" hidden>
- <label for="staffLink">Tautan staf MOVA</label>
- <input id="staffLink" type="password" autocomplete="off" placeholder="Tempel tautan pribadi dari pengelola" required>
- <small>Akses ini hanya berlaku di tab LISA sampai dimuat ulang.</small>
- <button class="go" style="margin-top:12px">Hubungkan</button></form>
  <input type="search" autocomplete="off" id="findMaker" placeholder="Cari nama atau subbag" aria-label="Cari pembuat" hidden>
  <div id="roster"></div>
  <button id="anon" class="personRow ghost">${portrait(anonymous)}<span>Anonymous<small>Tanpa subbag</small></span></button>
  <div class="line" style="margin-top:14px"><button id="refreshMova">Muat ulang dari MOVA</button>${maker?'<button id="backMaker">Kembali</button>':''}</div>`;
- const list=el('roster'),note=el('movaNote'),find=el('findMaker'),gate=el('staffGate'),link=el('staffLink'),refresh=el('refreshMova');
+ const list=el('roster'),note=el('movaNote'),find=el('findMaker'),refresh=el('refreshMova');
  function choose(p){
   maker=p;author.innerHTML=portrait(p)+'<span>'+safe(p.nama.split(' ')[0])+'</span>';
   author.title=p.nama+' · '+(units[p.unit]||'Tanpa subbag')+' · Ganti pembuat';
@@ -2521,46 +2516,35 @@ function pickMaker(){
   if(!list.childElementCount)list.textContent='Nama tidak ditemukan.';
   list.scrollTop=0;
  }
- async function load(code=access(),temporary=false){
+ async function load(){
   const n=++attempt,active=()=>seq===pickerSeq&&n===attempt&&box.open;
-  all=[];list.replaceChildren();find.hidden=true;gate.hidden=true;link.value='';
-  if(!code){gate.hidden=false;note.textContent='Buka tautan staf MOVA di browser ini atau tempel di bawah. Daftar nama akan muncul otomatis.';return}
+  all=[];list.replaceChildren();find.hidden=true;
   refresh.disabled=true;note.textContent='Mengambil daftar pembuat dari MOVA…';
   try{
-   const data=await movaRequest(code,'read');
+   const res=await fetch(config.url+'/rest/v1/rpc/lisa_makers_v1',{
+    method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:'{}',
+    cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)
+   });
+   if(!res.ok)throw Error([401,403,404].includes(res.status)?'setup':'network');
+   const data=await res.json();
    if(!active())return;
    if(!Array.isArray(data?.people))throw Error('invalid');
    all=data.people.filter(p=>p&&typeof p.id==='string'&&p.id&&typeof p.nama==='string'&&p.nama.trim()&&Number.isInteger(p.unit)&&p.unit>=0&&p.unit<units.length)
     .map(({id,nama,unit,face})=>({id,nama:nama.trim(),unit,face:['L','P','LS','PS'].includes(face)?face:'I',source:'internal',fromMova:true}));
-   if(temporary)sessionAccess=code;
+
    if(!all.length){note.textContent='Belum ada pegawai dengan subbag di MOVA. Periksa master MOVA.';return}
    note.textContent=all.length+' pembuat dari MOVA · Subbag terisi otomatis.';
    find.hidden=false;search();if(matchMedia('(pointer:fine)').matches)find.focus();
   }catch(err){
    if(!active())return;
-   const denied=/tautan staf|akses tidak/i.test(err.message);
-   if(denied&&!temporary)sessionAccess='';
-   note.textContent=denied?'Tautan staf ditolak. Gunakan tautan terbaru dari pengelola.':'Gagal memuat daftar MOVA. Periksa jaringan, lalu muat ulang.';
-   gate.hidden=false;
+   note.textContent=err.message==='setup'?'Daftar pembuat belum aktif. Minta pengelola menjalankan LISA-Pembuat-V1.6.sql di Supabase MOVA.':'Gagal memuat daftar MOVA. Periksa jaringan, lalu muat ulang.';
   }finally{if(active())refresh.disabled=false}
  }
- gate.onsubmit=e=>{
-  e.preventDefault();
-  try{
-   const u=new URL(link.value.trim()),code=new URLSearchParams(u.hash.slice(1)).get('akses');
-   if(u.origin!=='https://v-lab23.github.io'||!/^\/mova\/?$/i.test(u.pathname)||!code?.trim())throw Error();
-   load(code.trim(),true);
-  }catch{link.value='';note.textContent='Gunakan tautan staf lengkap yang memuat #akses= dari pengelola.'}
- };
  find.oninput=search;refresh.onclick=()=>load();el('anon').onclick=()=>choose(anonymous);
  if(maker)el('backMaker').onclick=()=>box.close();
  if(!box.open)box.showModal();
  load();
 }
-window.addEventListener('storage',e=>{
- if(e.key!==staffKey||!box.open||!el('roster'))return;
- sessionAccess='';pickMaker();
-});
 author.onclick=pickMaker;
 function checkTrip(){
  if(!maker){maker=null;pickMaker();return Promise.resolve(false)}
@@ -2572,6 +2556,9 @@ function checkTrip(){
  el('trTitle').value=manual?'':task.name;el('trCity').value=manual?'':task.city;
  el('trStart').value=manual?'':task.dateStart;el('trEnd').value=manual?'':task.dateEnd||task.dateStart;
  if(!internal.length)box.querySelectorAll('input,label').forEach(x=>x.hidden=x.disabled=true);
+ const staff=document.createElement('div');
+ staff.innerHTML='<label for="staffLink">Akses staf untuk menyimpan ke MOVA</label><input id="staffLink" type="password" autocomplete="off" placeholder="Tempel tautan staf MOVA"><small>Atau buka tautan staf di browser ini lalu coba lagi. Tautan yang ditempel hanya dipakai di tab ini.</small>';
+ el('trErr').before(staff);staff.hidden=!internal.length||!!access();
  let pending=false;
  const done=ok=>{box.close();resolve(ok)};
  box.oncancel=e=>{e.preventDefault();if(!pending)done(false)};
@@ -2585,9 +2572,19 @@ function checkTrip(){
  try{
  const title=el('trTitle').value.trim(),city=el('trCity').value.trim(),start=el('trStart').value,end=el('trEnd').value;
  if(!title||!city||!start||!end||end<start)throw Error('Periksa kegiatan, tujuan dan rentang tanggal.');
- const code=access();
- if(!code)throw Error('Buka tautan staf MOVA di browser ini, lalu coba lagi di tab LISA.');
+ let code=access();
+ const raw=el('staffLink').value.trim();
+ if(raw){
+  el('staffLink').value='';
+  try{
+   const u=new URL(raw);
+   code=new URLSearchParams(u.hash.slice(1)).get('akses')?.trim();
+   if(u.origin!=='https://v-lab23.github.io'||!/^\/mova\/?$/i.test(u.pathname)||!code)throw Error();
+  }catch{throw Error('Gunakan tautan lengkap MOVA yang memuat #akses=.')}
+ }
+ if(!code){staff.hidden=false;throw Error('Diperlukan akses staf untuk menyimpan perjalanan.')}
  const db=await movaRequest(code,'read');
+ if(raw)sessionAccess=code;
  if(maker.unit!==9&&!db.people.some(p=>p.id===maker.id&&p.unit===maker.unit))throw Error('Subbag pembuat tidak cocok. Periksa master MOVA.');
  const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
  const ids=internal.map(p=>{
@@ -2608,7 +2605,7 @@ function checkTrip(){
  }
  const result=await movaRequest(code,'save',{...t,id:crypto.randomUUID(),status:'Menunggu paraf',rev:0,number:''});
  done(true);
- }catch(ex){err.textContent=ex.message==='Data perjalanan tidak lengkap'&&maker.unit===9?'Aktifkan dukungan Anonymous di database MOVA terlebih dahulu.':ex.message}
+ }catch(ex){if(/tautan staf|akses tidak/i.test(ex.message)){sessionAccess='';staff.hidden=false}err.textContent=ex.message==='Data perjalanan tidak lengkap'&&maker.unit===9?'Aktifkan dukungan Anonymous di database MOVA terlebih dahulu.':ex.message}
  finally{pending=false;btn.disabled=cancel.disabled=false;btn.textContent='Cek, simpan & unduh'}
  };
  box.showModal();
