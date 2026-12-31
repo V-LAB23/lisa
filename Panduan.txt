@@ -1,7 +1,13 @@
-LISA • Midnight & Butter | v1.8
+LISA • Midnight & Butter | v1.9
 Generator SPT Biro Perekonomian — mesin FIX 04
 
-MASTER OTOMATIS V1.8
+PELAKSANA SPT
+Pada PC baru, buka tab Pegawai dan cari nama atau bagian. LISA mengambil daftar pelaksana dari kalender MOVA saat Excel belum tersedia. Daftar pembuat di awal tetap terpisah.
+Indikator MOVA • 46 nama berarti nama bisa dipilih. Indikator Master • 46 pegawai berarti data lengkap sudah dimuat.
+Untuk melengkapi NIP, pangkat, jabatan dan profil penandatangan, buka tautan internal V1.8 di tab baru pada profil browser yang sama. Kembali ke formulir. Pilihan dicocokkan berdasarkan nama lengkap unik. Jika ada perbedaan nama, pilih ulang pegawai itu dari master. Hindari me-refresh tab formulir saat sedang mengisi.
+Untuk langsung memakai data lengkap dari awal, buka tautan internal seperti biasa.
+
+MASTER OTOMATIS V1.9
 Template Staf dan Kabiro sudah ada di folder master. Jangan ubah nama berkas di dalamnya. Template dan basis data yang diimpor manual sebelumnya tetap diprioritaskan.
 Bagikan tautan dalam LISA-Tautan-Internal.txt secara pribadi kepada staf. Jangan unggah TXT ke GitHub atau kirim ke grup publik. Siapa pun pemegang tautan dapat membuka seluruh paket data pegawai. Jika tautan bocor, ganti kunci serta paket terenkripsi dan anggap salinan lama sudah dapat diakses.
 Tautan memasukkan kunci akses ke browser lalu menghapus fragmen dari bilah alamat. Setelah itu buka alamat biasa dari browser yang sama. Akses bisa dihapus melalui Pengaturan > Master & Database > Hapus data lokal. Jangan gunakan profil bersama untuk data internal. Situs lain pada origin GitHub Pages yang sama harus tepercaya.
@@ -14,7 +20,7 @@ Pengajuan dari LISA hanya berstatus Menunggu paraf dan langsung memblokir tangga
 Batas bersama untuk jalur baru adalah 60 pengajuan berhasil per menit. Untuk menutup akses baru, lihat perintah pencabutan di bagian akhir SQL.
 
 GITHUB PAGES
-1. Ekstrak LISA-GitHub-V1.8.zip. Unggah seluruh isinya ke root repositori, termasuk folder vendor. index.html harus di root.
+1. Ekstrak LISA-GitHub-V1.9.zip. Unggah seluruh isinya ke root repositori, termasuk folder vendor. index.html harus di root.
 2. GitHub > Settings > Pages > Deploy from a branch > main > /(root) > Save.
 3. Pada perangkat baru, klik tautan internal yang dibagikan pengelola. Pilih nama. Periksa indikator 46 pegawai. Tidak perlu unggah dokumen.
 4. Jika pindah profil atau menghapus data situs, buka kembali tautan internal. Alamat biasa memuat master Word dan daftar pembuat, tetapi tidak memberikan akses awal ke NIP. Perubahan pejabat disimpan dengan Simpan Konfigurasi.
@@ -37,6 +43,6 @@ AVATAR V1.7
 • Ringkasan langsung mengikuti isian. NIP, pangkat dan jabatan ada di daftar kiri dan berkas Word. Klik Lihat rincian untuk dasar hukum dan Ketentuan tetap untuk uraian tambahan. Pengaturan memeriksa token master, dan dokumen akhir divalidasi ulang saat diunduh.
 
 INTEGRASI MOVA
-• Setelah SQL berhasil, ekstrak MOVA-GitHub-V1.3.zip ke root repositori mova dan LISA-GitHub-V1.8.zip ke root repositori lisa. Pertahankan berkas lainnya. Pastikan proyek Supabase yang dipakai sama.
+• Setelah SQL berhasil, ekstrak MOVA-GitHub-V1.3.zip ke root repositori mova dan LISA-GitHub-V1.9.zip ke root repositori lisa. Pertahankan berkas lainnya. Pastikan proyek Supabase yang dipakai sama.
 • Pencatatan peserta internal memerlukan internet. Periksa kegiatan, kota dan rentang tanggal sebelum menyimpan. Peserta eksternal hanya masuk Word. Jika seluruh peserta eksternal, perjalanan tidak dicatat di MOVA.
 • Mode publik hanya memuat kalender. Gunakan tautan staf untuk membuka rekap atau ikon pengaturan untuk masuk sebagai pengelola. 

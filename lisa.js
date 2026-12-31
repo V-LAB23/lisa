@@ -1193,7 +1193,7 @@
             throw new Error('Tidak ditemukan kolom "Nama" pada file Excel.');
           }
 
-          state.employeeDb = parsedEmployees;
+          state.employeeDb = parsedEmployees;completeSelections();renderSelectedAssigneesList();
           state.hasNipPrecisionWarning = precisionWarningFound;
           if(!busy)await remember({employees:employeeRecord()});
 
@@ -1213,19 +1213,19 @@
           warningBanner.classList.toggle('hidden', !state.hasNipPrecisionWarning);
         }
 
-        if (state.employeeDb.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-4 px-2 text-xs text-neutral-600">
-              Belum ada database pegawai dimuat. Klik <strong>Impor Excel (.xlsx)</strong> di atas atau gunakan tombol <strong>+ Eksternal</strong>.
-            </div>
-          `;
+        const list=participants();
+        document.getElementById('inp-search-pegawai').placeholder=state.employeeDb.length?'Cari nama, NIP, jabatan':'Cari nama atau bagian';
+        if(!list.length){
+          container.textContent=loadingNames?'Memuat nama dari MOVA…':namesError||'Menyiapkan daftar pelaksana…';
+          if(!loadingNames&&namesError){
+           const retry=document.createElement('button');retry.type='button';retry.textContent='Coba lagi';retry.onclick=getNames;retry.style.marginLeft='10px';container.append(retry)
+          }
           return;
         }
-
         const keyword = (document.getElementById('inp-search-pegawai').value || '').trim().toLowerCase();
-        const filtered = state.employeeDb.filter(
+        const filtered = list.filter(
           (emp) =>
-            emp.nama.toLowerCase().includes(keyword) ||
+            emp.nama.toLowerCase().includes(keyword) || (emp.bagian||'').toLowerCase().includes(keyword) ||
             emp.jabatan.toLowerCase().includes(keyword) ||
             emp.nip.toLowerCase().includes(keyword)
         );
@@ -1244,16 +1244,16 @@
             const isChecked = state.selectedAssignees.some((a) => a.dbId === emp.id);
             return `
               <label class="flex items-start gap-2 p-2 bg-white border border-[#171717] rounded-md cursor-pointer hover:bg-[#FFFDF5] transition-colors">
-                <input type="checkbox" data-emp-id="${emp.id}" ${isChecked ? 'checked' : ''}
+                <input type="checkbox" data-emp-id="${escapeHtml(emp.id)}" ${isChecked ? 'checked' : ''}
                   class="mt-0.5 w-4 h-4 accent-[#171717] cursor-pointer shrink-0" />
                 <div class="min-w-0 flex-1 text-xs">
                   <div class="font-bold truncate">
                     ${escapeHtml(emp.nama)}
                     ${emp.nipWarning ? '<span class="text-[10px] font-mono bg-[#F9BF45] px-1 rounded border border-[#171717] ml-1">Cek NIP</span>' : ''}
                   </div>
-                  <div class="text-[11px] text-neutral-700 truncate">${escapeHtml(emp.jabatan)}</div>
+                  <div class="text-[11px] text-neutral-700 truncate">${escapeHtml(emp.bagian||emp.jabatan)}</div>
                   <div class="font-mono text-[10px] text-neutral-500">
-                    ${escapeHtml(emp.golongan)} • NIP: ${escapeHtml(emp.nip)}
+                    ${emp.fromMova?'':escapeHtml(emp.golongan)+' • NIP: '+escapeHtml(emp.nip)}
                   </div>
                 </div>
               </label>
@@ -1375,7 +1375,7 @@ function updateSrikandiIndicators() {
           setKabiro.className = `nb-badge ${state.masters.KABIRO ? 'bg-[#BDD9CF]' : 'bg-[#EF97B0]'}`;
         }
         if (setExcel) {
-          setExcel.textContent = `${state.employeeDb.length} Pegawai`;
+          setExcel.textContent = state.employeeDb.length?`${state.employeeDb.length} Pegawai`:`MOVA · ${directory.length} nama`;
           setExcel.className = `nb-badge ${state.employeeDb.length > 0 ? 'bg-[#BDD9CF]' : 'bg-[#F3F1EA]'}`;
         }
 
@@ -1427,7 +1427,7 @@ function updateSrikandiIndicators() {
           prevMaster.className = `nb-badge ${activeMasterLoaded ? 'bg-[#BDD9CF]' : 'bg-[#F9BF45]'}`;
         }
         if (prevDb) {
-          prevDb.textContent = `DB: ${state.employeeDb.length} Pegawai`;
+          prevDb.textContent = state.employeeDb.length?`DB: ${state.employeeDb.length} Pegawai`:`MOVA · ${directory.length} nama`;
         }
       }
 
@@ -1438,13 +1438,13 @@ function updateSrikandiIndicators() {
         if (shouldSelect) {
           // Prevent duplicate selection
           if (state.selectedAssignees.some((a) => a.dbId === empId)) return;
-          const emp = state.employeeDb.find((e) => e.id === empId);
+          const emp = participants().find((e) => e.id === empId);
           if (!emp) return;
 
           state.selectedAssignees.push({
             uid: generateUid(),
             source: 'internal',
-            dbId: emp.id,
+            dbId: emp.id,fromMova:!!emp.fromMova,face:emp.face,bagian:emp.bagian,
             nama: emp.nama,
             pangkat: emp.golongan,
             nip: emp.nip,
@@ -1491,9 +1491,9 @@ function updateSrikandiIndicators() {
                         ${isInternal ? 'INTERNAL' : 'EKSTERNAL'}
                       </span>
                     </div>
-                    <div class="text-[11px] text-neutral-700 mt-0.5">${escapeHtml(person.jabatan)}</div>
+                    <div class="text-[11px] text-neutral-700 mt-0.5">${escapeHtml(person.bagian||person.jabatan)}</div>
                     <div class="font-mono text-[10px] text-neutral-600 mt-0.5">
-                      Pangkat/Gol: ${escapeHtml(person.pangkat)} | NIP: ${escapeHtml(person.nip)}
+                      ${person.fromMova?'MOVA · Nama terpilih':('Pangkat/Gol: '+escapeHtml(person.pangkat)+' | NIP: '+escapeHtml(person.nip))}
                     </div>
                   </div>
                 </div>
@@ -1509,7 +1509,7 @@ function updateSrikandiIndicators() {
             } class="nb-btn bg-[#F3F1EA] p-1" title="Geser Bawah">
                     <i data-lucide="arrow-down" class="w-3 h-3"></i>
                   </button>
-                  <button type="button" data-action="edit" data-idx="${idx}"
+                  <button type="button" data-action="edit" data-idx="${idx}" ${person.fromMova?'disabled title="Aktifkan data internal untuk koreksi"':''}
                     class="nb-btn bg-[#8FA9CC] p-1" title="Koreksi Identitas">
                     <i data-lucide="pencil" class="w-3 h-3"></i>
                   </button>
@@ -1720,6 +1720,10 @@ function updateSrikandiIndicators() {
       // =========================================================================
       async function validateAndDownloadDocx() {
         if(busy)return;
+        if(state.selectedAssignees.some(a=>a.fromMova)){
+          await checkOffice();
+          if(state.selectedAssignees.some(a=>a.fromMova))return showToast(state.employeeDb.length?'Nama pilihan tidak cocok dengan master. Pilih ulang peserta tersebut.':'Untuk NIP dan jabatan, buka tautan internal LISA di tab baru pada browser yang sama. Kembali ke sini dan klik Unduh Word lagi.','warning');
+        }
         const signer=state.sptType==='STAF'?state.config.signerStaf:state.config.signerKabiro;
         if(!signer.nama || !signer.nip || (state.sptType==='KABIRO'&&!state.config.kabiroProfile.nama))return showToast('Buka tautan internal LISA dari Biro agar profil pejabat dan data pegawai aktif otomatis.','warning');
         if(!state.masters[state.sptType]&&!confirm('Master asli belum dimuat. Unduh draf dengan template darurat FIX 04?'))return;
@@ -2117,7 +2121,7 @@ function updateSrikandiIndicators() {
         });
         document.getElementById('btn-clear-excel-db').addEventListener('click', async () => {
           if(!confirm('Hapus database pegawai dari browser ini? Master Word tetap disimpan.'))return;
-          state.employeeDb = [];
+          state.employeeDb = [];getNames();
           state.hasNipPrecisionWarning = false;
           renderEmployeeDbList();
           updateAllUI();
@@ -2294,7 +2298,7 @@ function illustration(i){return `<svg viewBox="0 0 290 174" fill="#11224b" strok
 function syncUI(){
  renderOverview();
  el('summary').textContent=[state.config.dasarHukum.filter(x=>x.active).length+' dasar hukum'+(state.undangan.enabled?' + undangan':''),state.selectedAssignees.length+' orang dipilih',state.task.city||'Uraian dan waktu',state.sign.dateText||'Penetapan'][current];
- el('pack').classList.toggle('loaded',!!state.masters[state.sptType]);el('status').textContent=busy?'Memuat…':state.masters[state.sptType]?(state.employeeDb.length?'Master • '+state.employeeDb.length+' pegawai':'Master Word siap'):'Master belum siap';
+ el('pack').classList.toggle('loaded',!!state.masters[state.sptType]);el('status').textContent=busy?'Memuat…':state.masters[state.sptType]?(state.employeeDb.length?'Master • '+state.employeeDb.length+' pegawai':directory.length?'MOVA • '+directory.length+' nama':'Master Word siap'):'Master belum siap';
  for(const size of ['A4','F4'])el('btn-paper-'+size.toLowerCase()).classList.toggle('nb-btn-active',size===state.paperSize);
  el('stack').classList.toggle('staff',current===1);
 }
@@ -2378,10 +2382,60 @@ async function forgetLocal(){
 }
 
 let autoNotice='';
-window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#biro='))location.reload()});
+let directory=[],loadingNames=false,namesError='';
+function participants(){return state.employeeDb.length?state.employeeDb:directory}
+function completeSelections(){
+ if(!state.employeeDb.length)return;
+ const norm=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+ for(const p of state.selectedAssignees){
+  if(p.dbId==='kabiro-default'&&p.nama==='-'&&state.config.kabiroProfile.nama){
+   const q=state.config.kabiroProfile;
+   Object.assign(p,{nama:q.nama,pangkat:q.pangkat,nip:q.nip,jabatan:q.jabatan});continue;
+  }
+  if(!p.fromMova)continue;
+  const found=state.employeeDb.filter(e=>norm(e.nama)===norm(p.nama));
+  if(found.length!==1)continue;
+  const e=found[0];
+  Object.assign(p,{dbId:e.id,nama:e.nama,nip:e.nip,jabatan:e.jabatan,pangkat:e.golongan,bagian:'',fromMova:false});
+ }
+}
+async function getNames(){
+ if(loadingNames||state.employeeDb.length)return;
+ loadingNames=true;namesError='';renderEmployeeDbList();
+ try{
+  const res=await publicRPC('mova_calendar_v1',{period:getJakartaTodayParts().ymd.slice(0,7)});
+  const rows=res.people.filter(p=>typeof p.id==='string'&&typeof p.nama==='string'&&p.nama.trim());
+  if(!rows.length)throw Error();
+  directory=rows.map((p,i)=>({id:'mova-'+p.id,nama:p.nama,fromMova:true,
+    face:['L','P','LS','PS'].includes(p.face)?p.face:'I',golongan:'',nip:'',jabatan:'',
+    bagian:['KPKP2','Perekonomian','LHK & ESDM','TU','Pimpinan'][p.group]||'Biro Perekonomian'}));
+ }catch{namesError='Daftar pelaksana dari MOVA belum tersedia.'}
+ finally{loadingNames=false;renderEmployeeDbList();updateAllUI()}
+}
+async function checkOffice(){
+ if(busy||state.employeeDb.length)return;
+ try{
+  const v=await storageOp('get');
+  if(v.officeKey&&!busy&&!state.employeeDb.length){officeKey=v.officeKey;await initBuiltin()}
+ }catch{}
+}
+let updateChannel;
+try{
+ updateChannel=new BroadcastChannel('lisa-office-ready');
+ updateChannel.onmessage=()=>checkOffice();
+}catch{}
+window.addEventListener('focus',checkOffice);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkOffice()});
+window.addEventListener('hashchange',async()=>{
+ const code=new URLSearchParams(location.hash.slice(1)).get('biro');
+ if(!code)return;
+ history.replaceState(null,'',location.pathname+location.search);
+ if(!busy)await initBuiltin(code);
+});
 const linkCode=new URLSearchParams(location.hash.slice(1)).get('biro');
 if(linkCode!==null)history.replaceState(null,'',location.pathname+location.search);
-async function initBuiltin(){
+async function initBuiltin(linkCode=null){
+ autoNotice="";
  busy=true;document.body.inert=true;syncUI();
  try{
   for(const t of ['STAF','KABIRO']){
@@ -2416,20 +2470,21 @@ async function initBuiltin(){
   }
   if(linkCode){
    officeKey=key;
-   try{await storageOp('put',{officeKey:key})}
+   try{await storageOp('put',{officeKey:key});updateChannel?.postMessage('ready')}
    catch{autoNotice='Akses aktif untuk sesi ini. Gunakan tautan internal lagi saat membuka LISA.'}
   }
  }catch(e){
   autoNotice=(!state.masters.STAF||!state.masters.KABIRO)?'Master Word belum tersedia. Periksa folder master di GitHub lalu muat ulang.':'Data internal gagal dibuka. Gunakan tautan internal LISA yang lengkap.';
  }finally{
-  busy=false;document.body.inert=false;renderEmployeeDbList();updateAllUI();schedulePreviewRender(true);
+  busy=false;document.body.inert=false;completeSelections();renderSelectedAssigneesList();renderEmployeeDbList();updateAllUI();schedulePreviewRender(true);
  }
 }
 
 async function restore(){
  el('eraseLocal').onclick=forgetLocal;
  await hydrate();
- await initBuiltin();
+ await initBuiltin(linkCode);
+ if(!state.employeeDb.length)getNames();
  if(location.hash==='#contoh'){
  state.selectedAssignees=['Ratri Kusuma, S.E.','Arya Nugraha, S.E.'].map((nama,i)=>({nama,jabatan:i?'Penelaah Teknis Kebijakan':'Analis Perekonomian',nip:'—',pangkat:'—',uid:generateUid(),source:'external'}));
  renderSelectedAssigneesList();updateAllUI();go(1)
@@ -2547,7 +2602,7 @@ function pickMaker(){
  box.innerHTML=`<div class="line"><span class="cap">LISA &nbsp; / &nbsp; GENERATOR SPT</span>${movaLink}</div>
  <h2>Siapa yang membuat SPT?</h2>
  <p id="movaNote" role="status"></p>
- ${autoNotice||!state.employeeDb.length?'<small style="background:#fff1ce;padding:9px;border-radius:10px;margin-bottom:10px">'+safe(autoNotice||'Master Word siap. Buka tautan internal LISA dari Biro untuk mengaktifkan data lengkap pegawai di perangkat ini.')+'</small>':''}
+ ${autoNotice||!state.employeeDb.length?'<small style="background:#fff1ce;padding:9px;border-radius:10px;margin-bottom:10px">'+safe(autoNotice||'Pilih pelaksana dari MOVA. Untuk Word lengkap dengan NIP, buka tautan internal LISA di browser ini.')+'</small>':''}
  <input type="search" autocomplete="off" id="findMaker" placeholder="Cari nama atau subbag" aria-label="Cari pembuat" hidden>
  <div id="roster"></div>
  <button id="anon" class="personRow ghost">${portrait(anonymous)}<span>Anonymous<small>Tanpa subbag</small></span></button>
@@ -2594,7 +2649,7 @@ function pickMaker(){
    note.textContent=err.message==='setup'?'Daftar pembuat belum aktif. Minta pengelola menjalankan MOVA-LISA-V1.7.sql di Supabase MOVA.':'Gagal memuat daftar MOVA. Periksa jaringan, lalu muat ulang.';
   }finally{if(active())refresh.disabled=false}
  }
- find.oninput=search;refresh.onclick=()=>load();el('anon').onclick=()=>choose(anonymous);
+ find.oninput=search;refresh.onclick=()=>{getNames();load()};el('anon').onclick=()=>choose(anonymous);
  if(maker)el('backMaker').onclick=()=>box.close();
  if(!box.open)box.showModal();
  load();
